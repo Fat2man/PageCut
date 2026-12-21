@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>PageCut · PDF 页面提取</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f9f6;color:#183633;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header,footer,.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header,footer{max-width:1120px;margin:auto;padding:24px 5%}
+.brand{font:bold 23px Arial;letter-spacing:-1px}
+.brand svg{background:#116b59;color:white;padding:7px;border-radius:11px;width:38px;height:38px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+button{font:inherit;cursor:pointer;color:#48625e;border:none;background:none;font-size:14px;justify-content:center;padding:8px}
+button:hover{color:#098365}
+main{width:min(720px,92%);margin:clamp(25px,7vh,90px) auto 50px;text-align:center}
+h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1px;margin:0}
+p,small,footer{color:#627573}
+p{margin:6px 0 32px}
+section,dialog{background:white;border:1px solid #dfe6e1;border-radius:24px;padding:16px;box-shadow:0 12px 38px #1d433509}
+#drop{border:2px dashed #a0c7b9;border-radius:16px;background:radial-gradient(#cfe5dc 0.8px,transparent 1px) 0 0/18px 18px,#f1f8f4;padding:34px 8px 40px;cursor:pointer}
+#drop:hover,#drop.over{background-color:#e1f3ea;border-color:#168467}
+.art{display:block;margin:auto;width:180px;height:132px;stroke:none}
+h2{font-size:21px;margin:10px 0 4px}
+.main{margin:22px auto 0;padding:13px 30px;background:#106b58;color:white;border-radius:12px;font-size:16px;font-weight:600;box-shadow:0 3px 5px #164d3b18}
+.main:hover{background:#095345;color:white}
+button:disabled{opacity:.5;cursor:default}
+#demo{margin:10px auto -4px;color:#16745e}
+#edit{text-align:left;padding:clamp(20px,5vw,40px)}
+#name{overflow-wrap:anywhere;display:block}
+#change{flex:none}
+label{display:block;margin:26px 0 8px;font-weight:600}
+input{width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:14px;font-size:18px;margin-bottom:6px;outline-color:#12715c}
+#save{width:100%}
+#status{margin:14px auto;color:#146651;font-size:15px}
+#status.error{color:#b13b21}
+.privacy{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;margin-top:22px;color:#59726b}
+footer{font-size:13px;border-top:1px solid #dee6df;max-width:720px;width:92%;padding:14px 0}
+dialog{width:min(500px,92%);padding:26px;color:inherit}
+dialog::backdrop{background:#10282255}
+pre{white-space:pre-wrap;font-size:12px}
+[hidden]{display:none}
+</style>
+<header><div class="brand"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3.5"/><circle cx="6" cy="18" r="3.5"/><path d="M9 8l12 12M9 16L21 4"/></svg>PageCut</div>
+<button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button></header>
+<main>
+<h1>提取 PDF 页面</h1>
+<p>选出你需要的页面，保存为新的 PDF 文件</p>
+<input hidden type="file" accept=".pdf,application/pdf" id="file">
+<section id="start">
+<div id="drop">
+<svg class="art" viewBox="0 0 180 132" aria-hidden="true">
+<ellipse cx="90" cy="119" rx="57" ry="6" fill="#dbece5"/>
+<rect x="51" y="17" width="79" height="95" rx="8" fill="#9bd5bd" transform="rotate(14 90 65)"/>
+<g transform="rotate(-7 90 66)">
+<path d="M56 12h49l22 22v73q0 8-8 8H56q-8 0-8-8V20q0-8 8-8" fill="white" stroke="#76ab9d"/>
+<path d="M105 12v15q0 7 7 7h15" fill="#cde7dc" stroke="#76ab9d"/>
+<path d="M64 44h43M64 55h28M64 95h42" stroke="#bfd6cf" stroke-width="5"/>
+<rect x="34" y="65" width="59" height="25" fill="#ed694c" rx="5"/>
+<text x="46" y="83" font-family="Arial" font-size="17" font-weight="bold" fill="white">PDF</text></g>
+<path d="M26 33v14m-7-7h14m119 37v10m-5-5h10" stroke="#429b82" stroke-width="3"/>
+</svg>
+<h2>拖放 PDF 文件到这里</h2>
+<small>或从设备中选择一个文件</small>
+<button class="main" id="choose"><svg viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h5l3 3h7q2 0 2 2v10q0 1-2 1H5q-2 0-2-1M3 10h19"/></svg>选择 PDF 文件</button>
+</div>
+<button id="demo">试用 200 页示例文件 →</button>
+</section>
+<section hidden id="edit">
+<div class="row"><div><strong id="name"></strong><small id="count"></small></div><button id="change">更换文件</button></div>
+<form id="form">
+<label for="range">提取页码</label>
+<input id="range" placeholder="例如 50-80" autocomplete="off" aria-describedby="hint">
+<small id="hint">从第 1 页开始计数，包含首尾页。多段用逗号分隔，如 1, 5-8, 12。</small>
+<button class="main" id="save">下载 PDF</button>
+</form>
+</section>
+<div id="status" role="status"></div>
+<div class="privacy"><svg viewBox="0 0 24 24"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6"/></svg>仅在本机处理，文件不会上传</div>
+</main>
+<footer>PageCut 1.0<button id="license">开源许可 · MIT</button></footer>
+<dialog id="info"><div class="row"><strong>PageCut</strong><button id="close">关闭 ×</button></div>
+<div id="tips"><h2>如何提取页面？</h2>
+<ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
+多段按输入顺序合并，重复页只保留一次。暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
+<pre id="terms"><!--licenses--></pre></dialog>
+<!--scripts-->
+</html>
