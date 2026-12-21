@@ -1,10 +1,25 @@
-# PageCut
+<p align="center">
+  <img src="src/logo.svg" width="88" height="88" alt="">
+</p>
+<h1 align="center">PageCut</h1>
+<p align="center">
+  <strong>Your PDFs stay yours.</strong><br>
+  你的 PDF，始终留在你的设备上。
+</p>
+<p align="center">
+  <a href="https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html"><strong>下载 PageCut.html</strong></a>
+  · <a href="#使用">使用说明</a>
+  · <a href="https://github.com/Fat2man/PageCut/issues">反馈问题</a>
+  · <a href="LICENSE">MIT 许可</a>
+</p>
 
-PageCut 是一款免费开源的中文 PDF 页面提取工具。双击一个 HTML 文件即可离线使用，无需安装软件、注册账号或启动服务器。文件只在本机处理，不会上传。
+PageCut 是一款免费开源的中文 PDF 页面提取工具。双击一个 HTML 文件，输入页码，就能把需要的页面保存为新 PDF。无需安装、注册或联网，文件只在本机处理，整个过程不会上传 PDF。
+
+![PageCut 首页，支持拖放、选择 PDF 或试用内置的 200 页示例](docs/preview.png)
 
 ## 使用
 
-下载 [dist/PageCut.html](dist/PageCut.html)，用桌面版 Chrome、Edge 或 Firefox 打开。若在压缩包中，请先解压。所有依赖已内嵌，运行时无需联网。
+用桌面版 Chrome、Edge 或 Firefox 打开下载的 `PageCut.html`。如果下载的是项目压缩包，请先解压，再打开 [dist/PageCut.html](dist/PageCut.html)。
 
 1. 拖入一个 PDF 或点击「选择 PDF 文件」。也可以先试用内置的 200 页示例。
 2. 输入页码。封面是第 1 页，按文件实际位置计数，可能与印刷页码不同。
@@ -33,11 +48,14 @@ PageCut 是一款免费开源的中文 PDF 页面提取工具。双击一个 HTM
 
 ```
 PageCut/
+├── docs/
+│   └── preview.png          # README 界面截图
 ├── dist/
 │   └── PageCut.html         # 可独立使用的单文件成品
 ├── src/                     # 项目源代码
 │   ├── core.js              # PDF 核心处理逻辑
 │   ├── ui.js                # 用户交互
+│   ├── logo.svg             # README 和应用共用的标志
 │   └── index.template.html  # 页面模板
 ├── scripts/                 # 构建脚本
 │   └── build.js
@@ -63,7 +81,7 @@ npm run build
 ```
 
 - `npm test` 运行 [tests/test.js](tests/test.js)，验证页码规则和 200 页文档的提取结果。测试不会更新 HTML，也不覆盖浏览器交互。
-- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 pdf-lib、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
+- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
 
 ### 手动验收
 

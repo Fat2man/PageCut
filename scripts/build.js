@@ -12,5 +12,6 @@ const scripts = ['node_modules/pdf-lib/dist/pdf-lib.min.js','src/core.js','src/u
   .map(file => '<script>\n' + read(file).replace(/<\/script/gi, '<\\/script') + '\n</script>').join('\n')
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true })
 fs.writeFileSync(path.join(root, 'dist/PageCut.html'), read('src/index.template.html')
+  .replace('<!--logo-->', () => read('src/logo.svg').trim())
   .replace('<!--scripts-->', () => scripts)
   .replace('<!--licenses-->', () => (read('LICENSE') + '\n' + notices).replaceAll('&','&amp;').replaceAll('<','&lt;')))
