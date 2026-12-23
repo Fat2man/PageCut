@@ -7,14 +7,15 @@
   你的 PDF，始终留在你的设备上。
 </p>
 <p align="center">
-  <a href="https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html"><strong>下载 PageCut.html</strong></a>
+  <a href="https://fat2man.github.io/PageCut/"><strong>在线体验</strong></a>
+  · <a href="https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html"><strong>下载离线版</strong></a>
   · <a href="https://github.com/Fat2man/PageCut/releases">版本记录</a>
   · <a href="#使用">使用说明</a>
   · <a href="https://github.com/Fat2man/PageCut/issues">反馈问题</a>
   · <a href="LICENSE">MIT 许可</a>
 </p>
 
-PageCut 是一款免费开源的中文 PDF 页面提取工具。双击一个 HTML 文件，输入页码，就能把需要的页面保存为新 PDF。无需安装、注册或联网，文件只在本机处理，整个过程不会上传 PDF。
+PageCut 是一款免费开源的中文 PDF 页面提取工具。输入页码，就能把需要的页面保存为新 PDF。在线版和离线版都无需安装或注册，PDF 只在浏览器本地处理，不会上传。
 
 ## 界面预览
 
@@ -24,7 +25,10 @@ PageCut 是一款免费开源的中文 PDF 页面提取工具。双击一个 HTM
 
 ## 使用
 
-用桌面版 Chrome、Edge 或 Firefox 打开下载的 `PageCut.html`。如果下载的是项目压缩包，请先解压，再打开 [dist/PageCut.html](dist/PageCut.html)。
+使用桌面版 Chrome、Edge 或 Firefox，任选一种方式打开 PageCut。
+
+- **在线使用** · [打开 PageCut](https://fat2man.github.io/PageCut/)，联网加载页面后即可断网处理文件。
+- **离线使用** · [下载 PageCut.html](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html)，保存后双击打开，无需联网。如果下载的是项目压缩包，请先解压，再打开 [dist/PageCut.html](dist/PageCut.html)。
 
 1. 拖入一个 PDF 或点击「选择 PDF 文件」。也可以先试用内置的 200 页示例。
 2. 输入页码。封面是第 1 页，按文件实际位置计数，可能与印刷页码不同。
@@ -88,6 +92,10 @@ npm run build
 
 - `npm test` 运行 [tests/test.js](tests/test.js)，验证页码规则和 200 页文档的提取结果。测试不会更新 HTML，也不覆盖浏览器交互。
 - `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
+
+### 在线部署
+
+将更新后的 `dist/PageCut.html` 或 [部署工作流](.github/workflows/pages.yml) 推送到 `main` 后，GitHub Actions 会把成品作为站点的 `index.html` 发布到 GitHub Pages。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。离线下载链接始终指向最新正式版。
 
 ### 手动验收
 
