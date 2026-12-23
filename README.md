@@ -7,7 +7,8 @@
   你的 PDF，始终留在你的设备上。
 </p>
 <p align="center">
-  <a href="https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html"><strong>下载 PageCut.html</strong></a>
+  <a href="https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html"><strong>下载 PageCut.html</strong></a>
+  · <a href="https://github.com/Fat2man/PageCut/releases">版本记录</a>
   · <a href="#使用">使用说明</a>
   · <a href="https://github.com/Fat2man/PageCut/issues">反馈问题</a>
   · <a href="LICENSE">MIT 许可</a>
@@ -15,7 +16,11 @@
 
 PageCut 是一款免费开源的中文 PDF 页面提取工具。双击一个 HTML 文件，输入页码，就能把需要的页面保存为新 PDF。无需安装、注册或联网，文件只在本机处理，整个过程不会上传 PDF。
 
-![PageCut 首页，支持拖放、选择 PDF 或试用内置的 200 页示例](docs/preview.png)
+## 界面预览
+
+| ① 选择 PDF 或试用示例 | ② 输入页码，确认导出页数 |
+| :---: | :---: |
+| [![首页，支持拖放、选择文件或试用示例](docs/preview.png)](docs/preview.png) | [![选页界面，从 200 页中提取第 50 至 80 页，共 31 页](docs/selection.png)](docs/selection.png) |
 
 ## 使用
 
@@ -49,7 +54,8 @@ PageCut 是一款免费开源的中文 PDF 页面提取工具。双击一个 HTM
 ```
 PageCut/
 ├── docs/
-│   └── preview.png          # README 界面截图
+│   ├── preview.png          # 首页截图
+│   └── selection.png        # 选页界面截图
 ├── dist/
 │   └── PageCut.html         # 可独立使用的单文件成品
 ├── src/                     # 项目源代码
