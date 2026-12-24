@@ -18,4 +18,24 @@ async function extract(source, indices) {
   return result.save()
 }
 
-if (typeof module !== 'undefined') module.exports = { selection, extract }
+// Preserve download order, including non-contiguous selections such as 9, 2-4.
+function formatPages(indices) {
+  const ranges = []
+  for (let i = 0; i < indices.length; i++) {
+    const start = indices[i] + 1
+    while (indices[i + 1] === indices[i] + 1) i++
+    const end = indices[i] + 1
+    ranges.push(start === end ? String(start) : start + '-' + end)
+  }
+  return ranges.join(', ')
+}
+
+function togglePage(indices, index, anchor = null) {
+  const selected = new Set(indices)
+  if (anchor !== null) {
+    for (let i = Math.min(anchor, index); i <= Math.max(anchor, index); i++) selected.add(i)
+  } else if (!selected.delete(index)) selected.add(index)
+  return [...selected]
+}
+
+if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage }

@@ -1,11 +1,12 @@
 const el = id => document.getElementById(id)
-let source, busy = false
+let source, preview, busy = false
 function statusMessage(message = '', error = false) {
   el('status').textContent = message
   el('status').classList.toggle('error', error)
 }
 function lock(value) {
   busy = value
+  el('preview').inert = value
   for (const id of ['choose','change','demo','range','save']) el(id).disabled = value
 }
 function validate() {
@@ -18,7 +19,8 @@ function validate() {
     statusMessage(err.message, true)
   }
   el('save').disabled = !pages.length
-  el('save').textContent = pages.length ? '下载 PDF（' + pages.length + ' 页）' : '下载 PDF'
+  el('saveLabel').textContent = pages.length ? '下载 PDF（' + pages.length + ' 页）' : '下载 PDF'
+  preview?.sync(pages, Boolean(value && !pages.length))
   return pages
 }
 async function example() {
@@ -35,7 +37,8 @@ async function openFile(file) {
   lock(true)
   statusMessage('正在读取文件…')
   try {
-    const doc = file ? await PDFLib.PDFDocument.load(await file.arrayBuffer()) : await example()
+    const bytes = file && await file.arrayBuffer()
+    const doc = file ? await PDFLib.PDFDocument.load(bytes) : await example()
     const total = doc.getPageCount()
     if (!total) throw Error()
     source = doc
@@ -43,6 +46,14 @@ async function openFile(file) {
     el('count').textContent = '共 ' + total + ' 页'
     el('start').hidden = true
     el('edit').hidden = false
+    el('form').after(el('status'))
+    document.querySelector('main').classList.add('editing')
+    preview = createPreview(value => {
+      el('range').value = value
+      validate()
+    })
+    // PDF.js transfers its buffer to a worker. Keep pdf-lib's input intact for export.
+    preview.open(file ? file.arrayBuffer() : doc.save(), total)
     el('range').value = file ? '' : '50-80'
     lock(false)
     validate()
@@ -61,9 +72,13 @@ el('file').onchange = event => {
 }
 el('demo').onclick = () => openFile(null)
 el('change').onclick = () => {
+  preview?.destroy()
+  preview = null
+  document.querySelector('main').classList.remove('editing')
   source = null
   el('edit').hidden = true
   el('start').hidden = false
+  el('start').after(el('status'))
   el('name').textContent = el('range').value = ''
   statusMessage()
 }
@@ -77,7 +92,16 @@ el('drop').ondrop = e => {
   if (files.length === 1) openFile(files[0])
   else statusMessage('请一次拖入一个 PDF 文件。', true)
 }
-el('range').oninput = validate
+el('expand').onclick = () => {
+  const hidden = !el('preview').hidden
+  el('preview').hidden = hidden
+  el('jump').hidden = hidden || el('grid').hidden
+  el('expand').setAttribute('aria-expanded', !hidden)
+}
+el('range').oninput = () => {
+  preview?.resetAnchor()
+  validate()
+}
 el('form').onsubmit = async e => {
   e.preventDefault()
   if (busy) return

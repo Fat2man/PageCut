@@ -15,11 +15,11 @@
   · <a href="LICENSE">MIT 许可</a>
 </p>
 
-PageCut 是一款免费开源的中文 PDF 页面提取工具。输入页码，就能把需要的页面保存为新 PDF。在线版和离线版都无需安装或注册，PDF 只在浏览器本地处理，不会上传。
+PageCut 是一款免费开源的中文 PDF 页面提取工具。输入页码或点击缩略图，就能把需要的页面保存为新 PDF。在线版和离线版都无需安装或注册，PDF 只在浏览器本地处理，不会上传。
 
 ## 界面预览
 
-| ① 选择 PDF 或试用示例 | ② 输入页码，确认导出页数 |
+| ① 选择 PDF 或试用示例 | ② 预览选页，确认导出页数 |
 | :---: | :---: |
 | [![首页，支持拖放、选择文件或试用示例](docs/preview.png)](docs/preview.png) | [![选页界面，从 200 页中提取第 50 至 80 页，共 31 页](docs/selection.png)](docs/selection.png) |
 
@@ -31,8 +31,15 @@ PageCut 是一款免费开源的中文 PDF 页面提取工具。输入页码，�
 - **离线使用** · [下载 PageCut.html](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html)，保存后双击打开，无需联网。如果下载的是项目压缩包，请先解压，再打开 [dist/PageCut.html](dist/PageCut.html)。
 
 1. 拖入一个 PDF 或点击「选择 PDF 文件」。也可以先试用内置的 200 页示例。
-2. 输入页码。封面是第 1 页，按文件实际位置计数，可能与印刷页码不同。
+2. 输入页码或点击缩略图。封面是第 1 页，按文件实际位置计数，可能与印刷页码不同。
 3. 确认按钮上的页数并下载。浏览器会将选中的页面保存为一份新 PDF，原文件保持不变。
+
+### 缩略图与放大预览
+
+- 单击缩略图选择或取消该页，按住 Shift 点击另一页可追加整段。已选页面保留原顺序，新选页面追加到末尾。页码框与选中状态同步更新。
+- 在「跳至」中输入页码并点击「定位」可滚动到对应页面，不改变选择。点击「页面预览」可收起或展开网格。
+- 双击缩略图或点击右上角的放大镜查看大图。可用左右方向键翻页，在大图中选择或取消当前页，按 Esc 关闭。
+- 页码输入无效时先修正或清空，再继续点选。浏览器不支持预览或文件无法渲染时，仍可使用页码框导出。
 
 ## 页码规则
 
@@ -64,6 +71,7 @@ PageCut/
 │   └── PageCut.html         # 可独立使用的单文件成品
 ├── src/                     # 项目源代码
 │   ├── core.js              # PDF 核心处理逻辑
+│   ├── preview.js           # 离线资源加载、缩略图和大图预览
 │   ├── ui.js                # 用户交互
 │   ├── logo.svg             # README 和应用共用的标志
 │   └── index.template.html  # 页面模板
@@ -75,7 +83,7 @@ PageCut/
 
 ## 开发
 
-项目使用原生 HTML、CSS 和 JavaScript，PDF 处理依赖 pdf-lib 1.17.1。开发建议使用 Node.js 20 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
+项目使用原生 HTML、CSS 和 JavaScript，pdf-lib 负责提取，PDF.js 负责预览。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
 
 首次开发或 `package-lock.json` 变化后，按锁文件安装依赖。首次安装通常需要联网。
 
@@ -88,10 +96,14 @@ npm ci --ignore-scripts
 ```sh
 npm test
 npm run build
+npm run test:browser
 ```
 
 - `npm test` 运行 [tests/test.js](tests/test.js)，验证页码规则和 200 页文档的提取结果。测试不会更新 HTML，也不覆盖浏览器交互。
-- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
+- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、PDF.js、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
+- `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML，验证预览、选页和导出。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
+
+预览资源、标准字体、字符映射和图像解码器按文件压缩嵌入，运行时按需解压。构建会将 PDF.js Worker 适配为经典 Worker，以支持直接打开本地 HTML。升级 PDF.js 后需重新验证断网预览与 Worker 释放。缩略图最多并发渲染两页，离开可视区域和预加载范围后释放画布。
 
 ### 在线部署
 

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
 <title>PageCut · PDF 页面提取</title>
 <style>
 *{box-sizing:border-box}
@@ -27,12 +27,50 @@ h2{font-size:21px;margin:10px 0 4px}
 .main:hover{background:#095345;color:white}
 button:disabled{opacity:.5;cursor:default}
 #demo{margin:10px auto -4px;color:#16745e}
-#edit{text-align:left;padding:clamp(20px,5vw,40px)}
+main.editing{width:min(1000px,94%);margin-top:8px}
+.editing h1{font-size:30px}
+.editing p{display:none}
+#edit{text-align:left;margin-top:20px;padding:clamp(16px,3vw,28px)}
 #name{overflow-wrap:anywhere;display:block}
 #change{flex:none}
-label{display:block;margin:26px 0 8px;font-weight:600}
-input{width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:14px;font-size:18px;margin-bottom:6px;outline-color:#12715c}
-#save{width:100%}
+#form{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
+#form label,#hint{grid-column:1/-1}
+label{font-weight:600}
+input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:13px;font-size:18px;outline-color:#12715c}
+#save{margin:0;min-width:200px;grid-row:2;grid-column:2}
+#tools{border-top:1px solid #e4ebe7;padding:14px 0;flex-wrap:wrap}
+#expand{padding:4px 0;font-weight:600;color:#106b58;font-size:16px}
+#expand[aria-expanded=false] svg{transform:rotate(-90deg)}
+#jump{font-size:14px;color:#536d67}
+#pageNumber{width:70px;padding:6px;font-size:14px;border-radius:6px}
+#jump button,#viewer button{border-radius:8px;background:#edf6f2;color:#106b58;padding:6px 12px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:16px 12px;align-content:start;max-height:clamp(300px,49vh,620px);overflow:auto;background:#f3f6f5;border:1px solid #e1e9e5;padding:16px;border-radius:12px;overscroll-behavior:contain}
+.tile{position:relative;min-width:0}
+.thumb{width:100%;display:block;padding:0;border:2px solid transparent;border-radius:9px;font-weight:600;font-variant-numeric:tabular-nums}
+.thumb:hover{border-color:#95bbaf}
+.thumb[aria-pressed=true]{border-color:#10775e;background:#10775e;color:white}
+.sheet{display:flex;align-items:center;justify-content:center;aspect-ratio:3/4;background:white;border:1px solid #dae3df;border-radius:7px;color:#738681;font-size:13px;overflow:hidden}
+.sheet canvas{max-width:100%;max-height:100%}
+.thumb::before{content:'';position:absolute;top:8px;left:8px;display:grid;place-items:center;font:700 14px/1 system-ui;height:19px;width:19px;border-radius:5px;color:white;border:1px solid #95aca5;background:#fffffff2}
+.thumb[aria-pressed=true]::before{content:'✓';background:#10775e;border-color:white}
+.number{display:block;line-height:28px}
+.zoom{position:absolute;right:6px;top:6px;border:1px solid #dce7e3;border-radius:7px;background:#fffffff2;padding:5px}
+.zoom svg{width:17px;height:17px}
+.zoom:hover,#jump button:hover,#viewer button:hover{background:#dcefe8}
+#previewStatus{color:#627573;font-size:14px;margin-bottom:8px}
+#viewer{width:min(960px,96%);padding:14px}
+#large{height:70vh;background:#edf2f0;display:flex;justify-content:center;align-items:center;margin:12px 0;border-radius:8px}
+#large canvas{max-height:100%;max-width:100%;object-fit:contain}
+#viewer #pick{background:#106b58;color:white}
+@media(max-width:620px){
+  header{padding:14px 4%}
+  #form{grid-template-columns:1fr}
+  #save{width:100%;grid-column:1;grid-row:4;margin-top:6px}
+  #grid{padding:8px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+  #tools{gap:4px}
+  #jump{gap:6px}
+  #viewer button{padding:7px}
+}
 #status{margin:14px auto;color:#146651;font-size:15px}
 #status.error{color:#b13b21}
 .privacy{font-size:14px;margin-top:22px;color:#59726b}
@@ -74,8 +112,16 @@ pre{white-space:pre-wrap;font-size:12px}
 <label for="range">提取页码</label>
 <input id="range" placeholder="例如 50-80" autocomplete="off" aria-describedby="hint">
 <small id="hint">从第 1 页开始计数，包含首尾页。多段用逗号分隔，如 1, 5-8, 12。</small>
-<button class="main" id="save">下载 PDF</button>
+<button class="main" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="saveLabel">下载 PDF</span></button>
 </form>
+<div class="row" id="tools">
+<button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览</button>
+<form class="row" id="jump"><label for="pageNumber">跳至</label><input id="pageNumber" type="number" min="1" required value="1" aria-label="目标页码">页<button>定位</button></form>
+</div>
+<div id="preview">
+<div id="previewStatus" role="status"></div>
+<div id="grid" role="group" aria-label="页面缩略图"></div>
+</div>
 </section>
 <div id="status" role="status"></div>
 <div class="privacy">
@@ -84,10 +130,21 @@ pre{white-space:pre-wrap;font-size:12px}
 </div>
 </main>
 <footer>PageCut 1.0<button id="license">开源许可 · MIT</button></footer>
+<template id="tile">
+<div class="tile">
+<button class="thumb" aria-pressed="false"><span class="sheet">加载中…</span><span class="number"></span></button>
+<button class="zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></button>
+</div>
+</template>
+<dialog id="viewer" aria-labelledby="viewerTitle">
+<div class="row"><strong id="viewerTitle"></strong><button id="closeViewer">关闭</button></div>
+<div id="large"></div>
+<div class="row"><button id="prev">上一页</button><button id="pick"></button><button id="next">下一页</button></div>
+</dialog>
 <dialog id="info"><div class="row"><strong>PageCut</strong><button id="close">关闭 ×</button></div>
 <div id="tips"><h2>如何提取页面？</h2>
 <ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
-多段按输入顺序合并，重复页只保留一次。暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
+点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
 <pre id="terms"><!--licenses--></pre></dialog>
 <!--scripts-->
 </html>
