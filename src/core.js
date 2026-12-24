@@ -12,10 +12,51 @@ function selection(value, total) {
   return [...pages]
 }
 
-async function extract(source, indices) {
+// The same plan drives the displayed page count, final preview and download.
+// Positions refer to each file's ordered selection, not its original page numbers.
+function mergePlan(entries, mode = 'sequence') {
+  if (!entries.length || entries.some(entry => !entry.indices.length))
+    throw Error('请为每个文件至少选择一页。')
+  const plan = []
+  if (mode === 'alternate' || mode === 'reverseBack') {
+    if (entries.length !== 2) throw Error('交叉合并需要两份 PDF。')
+    const [front, back] = entries.map(entry => entry.indices.length)
+    if (front !== back && front !== back + 1)
+      throw Error('正面与背面页数应相同，或正面多一页。')
+    for (let i = 0; i < front; i++) {
+      plan.push([0, i])
+      if (i < back) plan.push([1, mode === 'reverseBack' ? back - 1 - i : i])
+    }
+  } else {
+    entries.forEach(({ indices }, file) => {
+      if (file && mode === 'blank') plan.push(null)
+      indices.forEach((_, page) => plan.push([file, page]))
+    })
+  }
+  return plan
+}
+
+async function mergePDF(entries, mode) {
+  const plan = mergePlan(entries, mode)
   const result = await PDFLib.PDFDocument.create()
-  for (const page of await result.copyPages(source, indices)) result.addPage(page)
+  // Copy once per source so shared fonts and images stay shared within the file.
+  const copies = []
+  for (const { source, indices } of entries) copies.push(await result.copyPages(source, indices))
+  let previous
+  for (const step of plan) {
+    if (step) {
+      previous = copies[step[0]][step[1]]
+      result.addPage(previous)
+    } else {
+      const { width, height } = previous.getSize()
+      result.addPage([width, height]).setRotation(previous.getRotation())
+    }
+  }
   return result.save()
+}
+
+function extract(source, indices) {
+  return mergePDF([{ source, indices }])
 }
 
 // Preserve download order, including non-contiguous selections such as 9, 2-4.
@@ -38,4 +79,4 @@ function togglePage(indices, index, anchor = null) {
   return [...selected]
 }
 
-if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage }
+if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF }

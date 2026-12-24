@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
-<title>PageCut · PDF 页面提取</title>
+<title>PageCut · PDF 页面提取与合并</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f8f9f6;color:#183633;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
@@ -33,6 +33,46 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #edit{text-align:left;margin-top:20px;padding:clamp(16px,3vw,28px)}
 #name{overflow-wrap:anywhere;display:block}
 #change{flex:none}
+.actions,.options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actions{flex-shrink:0}
+#add,#inspect,.view[aria-pressed=true]{border-radius:8px;background:#e5f4ee;color:#106b58;font-weight:600;padding:8px 12px}
+#add:hover,#inspect:hover{background:#d2ebdf}
+#edit.over{outline:2px dashed #168467;outline-offset:4px}
+#files{list-style:none;padding:0;margin:8px 0 16px;border-top:1px solid #dfe6e1}
+.entry{display:grid;align-items:center;gap:12px;grid-template-columns:42px minmax(0,1fr) minmax(150px,25%) auto;padding:13px 8px;border-bottom:1px solid #dfe6e1}
+.entry.active{background:#f4faf7;box-shadow:inset 3px 0 #168467}
+.entry.target{box-shadow:inset 0 -3px #168467}
+.entry .actions{gap:2px}
+.entry button{border-radius:7px;padding:7px}
+.entry button:hover:enabled{background:#dcefe8}
+.entry button:disabled{opacity:.32}
+.entry .remove:hover:enabled{color:#a43320;background:#ffefeb}
+.grip{display:flex;align-items:center;cursor:grab;color:#617872;font-size:14px;font-variant-numeric:tabular-nums}
+.grip svg{width:18px;stroke-width:3}
+.filename,#previewName,#issues{overflow-wrap:anywhere}
+.filename{display:block;font-size:15px}
+.entry input,#mode{font:inherit;font-size:15px;color:inherit;background:white;padding:8px 10px;border:1px solid #abc6bc;border-radius:8px}
+.entry input[aria-invalid=true]{border-color:#b13b21}
+.entry small{display:block}
+.issue,#issues,#modeError{color:#b13b21;font-size:14px}
+#issues:not(:empty),#modeError:not(:empty){margin:12px 0}
+#mergeBar{margin-top:16px;flex-wrap:wrap}
+#sort{color:#106b58}
+.options{font-size:14px}
+#mergeActions{margin:18px 0;flex-wrap:wrap}
+#mergeSave{margin:0;padding:11px 24px}
+#previewName{font-size:14px;color:#627573;font-weight:400}
+.thumb:not([aria-pressed])::before{display:none}
+.thumb:not([aria-pressed]){cursor:zoom-in}
+@media(max-width:780px){
+  #fileHeader,#mergeActions{flex-wrap:wrap}
+  .entry{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:10px}
+  .entry .pageField,.entry .actions{grid-column:2}
+  .entry .actions{justify-content:space-between}
+  #mergeActions .actions{width:100%}
+  #mergeActions button{flex:1;white-space:nowrap;padding:10px 8px}
+  #mergeActions .options{width:100%;justify-content:space-between}
+}
 #form{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
 #form label,#hint{grid-column:1/-1}
 label{font-weight:600}
@@ -79,7 +119,7 @@ footer{font-size:13px;border-top:1px solid #dee6df;max-width:720px;width:92%;pad
 dialog{width:min(500px,92%);padding:26px;color:inherit}
 dialog::backdrop{background:#10282255}
 pre{white-space:pre-wrap;font-size:12px}
-[hidden]{display:none}
+[hidden]{display:none!important}
 </style>
 <header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="none" aria-hidden="true">
   <rect width="96" height="96" rx="23" fill="#116b59"/>
@@ -94,9 +134,9 @@ pre{white-space:pre-wrap;font-size:12px}
 </svg>PageCut</div>
 <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button></header>
 <main>
-<h1>提取 PDF 页面</h1>
-<p>选出你需要的页面，保存为新的 PDF 文件</p>
-<input hidden type="file" accept=".pdf,application/pdf" id="file">
+<h1 id="title">提取与合并 PDF</h1>
+<p>从一份 PDF 中提取页面，或将多份 PDF 合为一份</p>
+<input hidden type="file" multiple accept=".pdf,application/pdf" id="file">
 <section id="start">
 <div id="drop">
 <svg class="art" viewBox="0 0 180 132" aria-hidden="true">
@@ -111,13 +151,30 @@ pre{white-space:pre-wrap;font-size:12px}
 <path d="M26 33v14m-7-7h14m119 37v10m-5-5h10" stroke="#429b82" stroke-width="3"/>
 </svg>
 <h2>拖放 PDF 文件到这里</h2>
-<small>或从设备中选择一个文件</small>
+<small>支持多选，添加多个文件后可调整合并顺序</small>
 <button class="main" id="choose"><svg viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h5l3 3h7q2 0 2 2v10q0 1-2 1H5q-2 0-2-1M3 10h19"/></svg>选择 PDF 文件</button>
 </div>
 <button id="demo">试用 200 页示例文件 →</button>
 </section>
 <section hidden id="edit">
-<div class="row"><div><strong id="name"></strong><small id="count"></small></div><button id="change">更换文件</button></div>
+<div class="row" id="fileHeader"><div><strong id="name"></strong><small id="count"></small></div>
+<div class="actions"><button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加 PDF</button><button id="change">更换文件</button></div></div>
+<div id="issues" role="alert"></div>
+<div id="merge" hidden>
+<div class="row" id="mergeBar"><small>拖动序号调整顺序。每份文件可单独输入页码，如 1, 3-5。</small>
+<button id="sort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16m-3-3 3 3 3-3M11 6h10M11 12h7M11 18h4"/></svg>按文件名排序</button></div>
+<ol id="files" aria-label="合并文件顺序"></ol>
+<div class="row" id="mergeActions">
+<div class="options"><label for="mode">合并方式</label><select id="mode">
+<option value="sequence">按文件顺序</option>
+<option value="blank">文件间插入空白页</option>
+<option value="alternate">正反面交叉</option>
+<option value="reverseBack">正反面交叉（背面倒序）</option>
+</select></div>
+<div class="actions"><button id="inspect">预览合并结果</button><button class="main" id="mergeSave">合并下载</button></div></div>
+<small id="modeHint" hidden>第一份为正面，第二份为背面。两份页数相同，或正面多一页。</small>
+<div id="modeError" role="alert"></div>
+</div>
 <form id="form">
 <label for="range">提取页码</label>
 <input id="range" placeholder="例如 50-80" autocomplete="off" aria-describedby="hint">
@@ -125,7 +182,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <button class="main" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="saveLabel">下载 PDF</span></button>
 </form>
 <div class="row" id="tools">
-<button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览</button>
+<button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览<span id="previewName"></span></button>
 <form class="row" id="jump"><label for="pageNumber">跳至</label><input id="pageNumber" type="number" min="1" required value="1" aria-label="目标页码">页<button>定位</button></form>
 </div>
 <div id="preview">
@@ -140,6 +197,18 @@ pre{white-space:pre-wrap;font-size:12px}
 </div>
 </main>
 <footer>PageCut 1.0<button id="license">开源许可 · MIT</button></footer>
+<template id="fileRow">
+<li class="entry">
+<div class="grip" draggable="true" title="拖动排序"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h.1M7 12h.1M7 19h.1M14 5h.1M14 12h.1M14 19h.1"/></svg><span></span></div>
+<div><strong class="filename"></strong><small class="details"></small></div>
+<div class="pageField"><input autocomplete="off" placeholder="输入页码"><small class="issue"></small></div>
+<div class="actions">
+<button class="view">预览选页</button>
+<button class="up" title="上移" aria-label="上移"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+<button class="down" title="下移" aria-label="下移"><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
+<button class="remove" title="移除" aria-label="移除"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+</div></li>
+</template>
 <template id="tile">
 <div class="tile">
 <button class="thumb" aria-pressed="false"><span class="sheet">加载中…</span><span class="number"></span></button>
@@ -154,7 +223,10 @@ pre{white-space:pre-wrap;font-size:12px}
 <dialog id="info"><div class="row"><strong>PageCut</strong><button id="close">关闭 ×</button></div>
 <div id="tips"><h2>如何提取页面？</h2>
 <ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
-点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
+点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
+<h2>如何合并 PDF？</h2>
+同时选择多份 PDF，或在选页时点击「添加 PDF」。拖动序号或点击箭头排序，为每份文件选页，预览合并结果后下载。交叉合并适用于分别扫描的正反面。<br>
+暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
 <pre id="terms">MIT License
 
 Copyright (c) 2026 Fat2man
@@ -1208,10 +1280,51 @@ function selection(value, total) {
   return [...pages]
 }
 
-async function extract(source, indices) {
+// The same plan drives the displayed page count, final preview and download.
+// Positions refer to each file's ordered selection, not its original page numbers.
+function mergePlan(entries, mode = 'sequence') {
+  if (!entries.length || entries.some(entry => !entry.indices.length))
+    throw Error('请为每个文件至少选择一页。')
+  const plan = []
+  if (mode === 'alternate' || mode === 'reverseBack') {
+    if (entries.length !== 2) throw Error('交叉合并需要两份 PDF。')
+    const [front, back] = entries.map(entry => entry.indices.length)
+    if (front !== back && front !== back + 1)
+      throw Error('正面与背面页数应相同，或正面多一页。')
+    for (let i = 0; i < front; i++) {
+      plan.push([0, i])
+      if (i < back) plan.push([1, mode === 'reverseBack' ? back - 1 - i : i])
+    }
+  } else {
+    entries.forEach(({ indices }, file) => {
+      if (file && mode === 'blank') plan.push(null)
+      indices.forEach((_, page) => plan.push([file, page]))
+    })
+  }
+  return plan
+}
+
+async function mergePDF(entries, mode) {
+  const plan = mergePlan(entries, mode)
   const result = await PDFLib.PDFDocument.create()
-  for (const page of await result.copyPages(source, indices)) result.addPage(page)
+  // Copy once per source so shared fonts and images stay shared within the file.
+  const copies = []
+  for (const { source, indices } of entries) copies.push(await result.copyPages(source, indices))
+  let previous
+  for (const step of plan) {
+    if (step) {
+      previous = copies[step[0]][step[1]]
+      result.addPage(previous)
+    } else {
+      const { width, height } = previous.getSize()
+      result.addPage([width, height]).setRotation(previous.getRotation())
+    }
+  }
   return result.save()
+}
+
+function extract(source, indices) {
+  return mergePDF([{ source, indices }])
 }
 
 // Preserve download order, including non-contiguous selections such as 9, 2-4.
@@ -1234,7 +1347,7 @@ function togglePage(indices, index, anchor = null) {
   return [...selected]
 }
 
-if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage }
+if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF }
 
 </script>
 <script>
@@ -1277,7 +1390,7 @@ async function loadRenderer() {
 
 // A session owns its PDF.js worker, pending renders and object references.
 // File replacement cancels the session even while modules or pages are loading.
-function createPreview(onToggle) {
+function createPreview(range, onToggle) {
   const grid = el('grid')
   const viewer = el('viewer')
   let loading, doc, observer, total, current, anchor
@@ -1346,7 +1459,9 @@ function createPreview(onToggle) {
         grid.children[i]?.querySelector('.thumb').setAttribute('aria-pressed', next.has(i))
     }
     selected = next
-    if (doc) el('previewStatus').textContent = invalid
+    if (doc) el('previewStatus').textContent = !range
+      ? '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
+      : invalid
       ? '请先修正或清空页码，再点选页面。'
       : '单击选页，按住 Shift 连选。双击或点击放大镜查看大图。'
     el('pick').disabled = invalid
@@ -1354,7 +1469,7 @@ function createPreview(onToggle) {
   }
 
   function toggle(index, shift) {
-    if (invalid) return el('range').focus()
+    if (invalid) return range.focus()
     onToggle(formatPages(togglePage(selected, index, shift ? anchor : null)))
     anchor = index
   }
@@ -1365,6 +1480,7 @@ function createPreview(onToggle) {
     el('viewerTitle').textContent = '第 ' + (index + 1) + ' 页 / 共 ' + total + ' 页'
     el('prev').disabled = !index
     el('next').disabled = index === total - 1
+    el('pick').hidden = !range
     el('pick').textContent = selected.has(index) ? '取消选择' : '选择此页'
     if (!viewer.open) viewer.showModal()
     release(el('large'))
@@ -1380,6 +1496,10 @@ function createPreview(onToggle) {
       const thumb = tile.querySelector('.thumb')
       thumb.setAttribute('aria-label', '第 ' + (index + 1) + ' 页')
       thumb.setAttribute('aria-pressed', selected.has(index))
+      if (!range) {
+        thumb.removeAttribute('aria-pressed')
+        tile.querySelector('.zoom').hidden = true
+      }
       const zoom = tile.querySelector('.zoom')
       zoom.title = '放大第 ' + (index + 1) + ' 页'
       zoom.setAttribute('aria-label', zoom.title)
@@ -1391,7 +1511,7 @@ function createPreview(onToggle) {
       const tile = event.target.closest('.tile')
       if (!tile) return
       const index = Number(tile.dataset.index)
-      if (event.target.closest('.zoom')) return show(index)
+      if (!range || event.target.closest('.zoom')) return show(index)
       if (!event.target.closest('.thumb')) return
       // Restore the exact input before opening a double-clicked page. Toggling
       // twice would move a previously selected page to the end of the export.
@@ -1400,7 +1520,7 @@ function createPreview(onToggle) {
         onToggle(firstClick.range)
         return show(index)
       }
-      firstClick = { index, anchor, range: el('range').value }
+      firstClick = { index, anchor, range: range.value }
       toggle(index, event.shiftKey)
     }
     el('prev').onclick = () => show(current - 1)
@@ -1452,7 +1572,7 @@ function createPreview(onToggle) {
       if (closed) return
       destroy()
       el('jump').hidden = grid.hidden = true
-      el('previewStatus').textContent = '预览不可用，仍可输入页码下载 PDF。'
+      el('previewStatus').textContent = range ? '预览不可用，仍可输入页码下载 PDF。' : '预览不可用，仍可合并下载。'
     }
   }
 
@@ -1475,30 +1595,197 @@ function createPreview(onToggle) {
 </script>
 <script>
 const el = id => document.getElementById(id)
-let source, preview, busy = false
+const entries = []
+let preview, active, dragging, busy = false
+
 function statusMessage(message = '', error = false) {
   el('status').textContent = message
   el('status').classList.toggle('error', error)
 }
+
 function lock(value) {
   busy = value
-  el('preview').inert = value
-  for (const id of ['choose','change','demo','range','save']) el(id).disabled = value
+  el('edit').inert = el('start').inert = value
+  el('edit').setAttribute('aria-busy', value)
 }
-function validate() {
-  const value = el('range').value.trim()
-  let pages = []
+
+function merging() {
+  return entries.length > 1
+}
+
+function fullRange(total) {
+  return total === 1 ? '1' : '1-' + total
+}
+
+function validateEntry(entry) {
+  const value = entry.range.trim()
+  entry.indices = []
+  entry.error = ''
   try {
-    if (value) pages = selection(value, source.getPageCount())
-    statusMessage()
+    if (value) entry.indices = selection(value, entry.total)
   } catch (err) {
-    statusMessage(err.message, true)
+    entry.error = err.message
   }
-  el('save').disabled = !pages.length
-  el('saveLabel').textContent = pages.length ? '下载 PDF（' + pages.length + ' 页）' : '下载 PDF'
-  preview?.sync(pages, Boolean(value && !pages.length))
-  return pages
+  if (!merging()) return
+  const { row, indices, total, error } = entry
+  row.querySelector('.details').textContent = '共 ' + total + ' 页 · 已选 ' + indices.length + ' 页'
+  row.querySelector('.issue').textContent = error || (indices.length ? '' : '请至少选择一页。')
+  row.querySelector('input').setAttribute('aria-invalid', !indices.length)
 }
+
+function updateSummary() {
+  statusMessage()
+  if (!merging()) {
+    const { indices, error } = entries[0]
+    if (error) statusMessage(error, true)
+    el('save').disabled = !indices.length
+    el('saveLabel').textContent = indices.length ? '下载 PDF（' + indices.length + ' 页）' : '下载 PDF'
+    return indices.length
+  }
+  const mode = el('mode').value
+  el('modeHint').hidden = mode !== 'alternate' && mode !== 'reverseBack'
+  let count = 0
+  el('modeError').textContent = ''
+  if (entries.every(entry => entry.indices.length)) {
+    try {
+      count = mergePlan(entries, mode).length
+    } catch (err) {
+      el('modeError').textContent = err.message
+    }
+  }
+  el('count').textContent = count ? '合并后共 ' + count + ' 页' : '请检查合并方式和各文件页码'
+  el('mergeSave').disabled = el('inspect').disabled = !count
+  return count
+}
+
+function expandPreview(show) {
+  el('preview').hidden = !show
+  el('jump').hidden = !show || el('grid').hidden
+  el('expand').setAttribute('aria-expanded', show)
+}
+
+function markActive(entry) {
+  active = entry
+  for (const item of entries) {
+    item.row.classList.toggle('active', item === active)
+    item.row.querySelector('.view').setAttribute('aria-pressed', item === active)
+  }
+  el('previewName').textContent = !merging() ? '' : entry ? entry.name : '合并结果'
+}
+
+// Keep just one PDF.js session alive. Its input and callback both belong to
+// the same entry, including when the user reorders files with identical names.
+function showEntry(entry) {
+  preview?.destroy()
+  markActive(entry)
+  const input = merging() ? entry.row.querySelector('input') : el('range')
+  preview = createPreview(input, value => {
+    input.value = value
+    editRange(entry, value, false)
+  })
+  // PDF.js transfers the buffer to its worker; pdf-lib retains its original copy.
+  preview.open(entry.file ? entry.file.arrayBuffer() : entry.source.save(), entry.total)
+  preview.sync(entry.indices, Boolean(entry.error))
+}
+
+function editRange(entry, value, typed = true) {
+  entry.range = value
+  validateEntry(entry)
+  updateSummary()
+  if (active !== entry) showEntry(entry)
+  else {
+    if (typed) preview.resetAnchor()
+    preview.sync(entry.indices, Boolean(entry.error))
+  }
+}
+
+function renderEntries(focus = active) {
+  const multi = merging()
+  const switchingMode = el('form').hidden !== multi
+  el('start').hidden = true
+  el('edit').hidden = false
+  document.querySelector('main').classList.add('editing')
+  el('title').textContent = multi ? '合并 PDF' : '提取 PDF 页面'
+  el('merge').hidden = !multi
+  el('form').hidden = multi
+  el('form').after(el('status'))
+  el('name').textContent = multi ? entries.length + ' 份 PDF' : entries[0].name
+  el('change').textContent = multi ? '重新选择' : '更换文件'
+  el('files').replaceChildren()
+  if (!multi) {
+    el('mode').value = 'sequence'
+    el('count').textContent = '共 ' + entries[0].total + ' 页'
+    el('range').value = entries[0].range
+  }
+  entries.forEach((entry, index) => {
+    if (multi) {
+      const { row } = entry
+      row.querySelector('.grip span').textContent = String(index + 1).padStart(2, '0')
+      row.querySelector('.up').disabled = index === 0
+      row.querySelector('.down').disabled = index === entries.length - 1
+      row.querySelector('input').value = entry.range
+      row.querySelector('input').setAttribute('aria-label', '第 ' + (index + 1) + ' 份 PDF 页码')
+      el('files').append(row)
+    }
+    validateEntry(entry)
+  })
+  updateSummary()
+  if (switchingMode || active !== focus || !entries.includes(active))
+    showEntry(entries.includes(focus) ? focus : entries[0])
+  if (!multi && !busy) el('range').focus()
+}
+
+function move(entry, target) {
+  const index = entries.indexOf(entry)
+  if (index < 0 || target < 0 || target >= entries.length || index === target) return
+  entries.splice(index, 1)
+  entries.splice(target, 0, entry)
+  renderEntries()
+}
+
+function makeEntry(file, source) {
+  const name = file ? file.name : 'PageCut-demo.pdf'
+  const total = source.getPageCount()
+  if (!total) throw Error()
+  const row = el('fileRow').content.firstElementChild.cloneNode(true)
+  const entry = { file, source, name, total, row, range: file ? fullRange(total) : '50-80' }
+  row.querySelector('.filename').textContent = name
+  row.querySelector('input').oninput = event => editRange(entry, event.target.value)
+  row.querySelector('.view').onclick = () => {
+    if (entry !== active) showEntry(entry)
+    expandPreview(true)
+    el('tools').scrollIntoView({ block: 'start' })
+  }
+  row.querySelector('.up').onclick = () => move(entry, entries.indexOf(entry) - 1)
+  row.querySelector('.down').onclick = () => move(entry, entries.indexOf(entry) + 1)
+  row.querySelector('.remove').onclick = () => {
+    entries.splice(entries.indexOf(entry), 1)
+    renderEntries()
+  }
+  row.querySelector('.grip').ondragstart = event => {
+    dragging = entry
+    event.dataTransfer.effectAllowed = 'move'
+    event.dataTransfer.setData('application/x-pagecut-order', String(entries.indexOf(entry)))
+  }
+  row.ondragover = event => {
+    if (!dragging) return
+    event.preventDefault()
+    row.classList.toggle('target', dragging !== entry)
+  }
+  row.ondragleave = event => {
+    if (!row.contains(event.relatedTarget)) row.classList.remove('target')
+  }
+  row.ondrop = event => {
+    if (!dragging) return
+    event.preventDefault()
+    event.stopPropagation()
+    row.classList.remove('target')
+    move(dragging, entries.indexOf(entry))
+    dragging = null
+  }
+  return entry
+}
+
 async function example() {
   const doc = await PDFLib.PDFDocument.create()
   for (let i = 1; i <= 200; i++) {
@@ -1508,99 +1795,135 @@ async function example() {
   }
   return doc
 }
-async function openFile(file) {
-  if (busy) return
+
+// Read one document at a time. A bad file never discards successful imports or edits.
+async function addFiles(files) {
+  if (busy || !files.length) return
   lock(true)
-  statusMessage('正在读取文件…')
+  const failures = [], added = []
   try {
-    const bytes = file && await file.arrayBuffer()
-    const doc = file ? await PDFLib.PDFDocument.load(bytes) : await example()
-    const total = doc.getPageCount()
-    if (!total) throw Error()
-    source = doc
-    el('name').textContent = file ? file.name : 'PageCut-demo.pdf'
-    el('count').textContent = '共 ' + total + ' 页'
-    el('start').hidden = true
-    el('edit').hidden = false
-    el('form').after(el('status'))
-    document.querySelector('main').classList.add('editing')
-    preview = createPreview(value => {
-      el('range').value = value
-      validate()
-    })
-    // PDF.js transfers its buffer to a worker. Keep pdf-lib's input intact for export.
-    preview.open(file ? file.arrayBuffer() : doc.save(), total)
-    el('range').value = file ? '' : '50-80'
+    for (const file of files) {
+      statusMessage('正在读取 ' + (file?.name || '示例文件') + '…')
+      try {
+        const doc = file ? await PDFLib.PDFDocument.load(await file.arrayBuffer()) : await example()
+        added.push(makeEntry(file, doc))
+      } catch (err) {
+        const reason = err instanceof PDFLib.EncryptedPDFError ? '文件已加密' : '无法读取，请检查 PDF 是否完整'
+        failures.push((file?.name || '示例文件') + '（' + reason + '）')
+      }
+    }
+    if (added.length) {
+      // An untouched single-file extractor starts empty. When adding a second
+      // document, include the whole first file unless the user specified pages.
+      if (entries.length === 1 && !entries[0].range.trim())
+        entries[0].range = fullRange(entries[0].total)
+      if (!entries.length && files.length === 1 && added[0].file) added[0].range = ''
+      entries.push(...added)
+      renderEntries(added[0])
+    } else statusMessage()
+    const warning = failures.length ? '未添加：' + failures.join('、') : ''
+    if (entries.length) el('issues').textContent = warning
+    else statusMessage(warning, true)
+  } finally {
     lock(false)
-    validate()
-    el('range').focus()
-  } catch (err) {
-    lock(false)
-    if (source) validate()
-    statusMessage(err instanceof PDFLib.EncryptedPDFError ? '文件已加密，请选择未加密的 PDF。' : '无法读取，请检查 PDF 是否完整。', true)
   }
+  if (added.length && !merging()) el('range').focus()
 }
-el('drop').onclick = () => { if (!busy) el('file').click() }
+
+el('drop').onclick = el('add').onclick = () => { if (!busy) el('file').click() }
 el('file').onchange = event => {
-  const file = event.target.files[0]
+  const files = Array.from(event.target.files)
   event.target.value = ''
-  if (file) openFile(file)
+  addFiles(files)
 }
-el('demo').onclick = () => openFile(null)
+el('demo').onclick = () => addFiles([null])
 el('change').onclick = () => {
   preview?.destroy()
-  preview = null
+  preview = active = dragging = null
+  entries.length = 0
+  el('files').replaceChildren()
+  el('title').textContent = '提取与合并 PDF'
   document.querySelector('main').classList.remove('editing')
-  source = null
   el('edit').hidden = true
   el('start').hidden = false
   el('start').after(el('status'))
-  el('name').textContent = el('range').value = ''
+  el('issues').textContent = el('name').textContent = el('range').value = ''
+  el('mode').value = 'sequence'
   statusMessage()
 }
-window.ondragover = e => e.preventDefault()
-window.ondrop = e => e.preventDefault()
-el('drop').ondragover = () => el('drop').classList.add('over')
-el('drop').ondragleave = () => el('drop').classList.remove('over')
-el('drop').ondrop = e => {
-  el('drop').classList.remove('over')
-  const files = e.dataTransfer.files
-  if (files.length === 1) openFile(files[0])
-  else statusMessage('请一次拖入一个 PDF 文件。', true)
+window.ondragover = window.ondrop = event => event.preventDefault()
+window.ondragend = () => {
+  dragging = null
+  for (const row of document.querySelectorAll('.target')) row.classList.remove('target')
 }
-el('expand').onclick = () => {
-  const hidden = !el('preview').hidden
-  el('preview').hidden = hidden
-  el('jump').hidden = hidden || el('grid').hidden
-  el('expand').setAttribute('aria-expanded', !hidden)
+for (const zone of [el('drop'), el('edit')]) {
+  zone.ondragover = event => {
+    if (!busy && event.dataTransfer.types.includes('Files')) zone.classList.add('over')
+  }
+  zone.ondragleave = event => {
+    if (!zone.contains(event.relatedTarget)) zone.classList.remove('over')
+  }
+  zone.ondrop = event => {
+    event.preventDefault()
+    zone.classList.remove('over')
+    addFiles(Array.from(event.dataTransfer.files))
+  }
 }
-el('range').oninput = () => {
-  preview?.resetAnchor()
-  validate()
+el('expand').onclick = () => expandPreview(el('preview').hidden)
+el('range').oninput = () => editRange(entries[0], el('range').value)
+el('sort').onclick = () => {
+  const names = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
+  entries.sort((a, b) => names.compare(a.name, b.name))
+  renderEntries()
 }
-el('form').onsubmit = async e => {
-  e.preventDefault()
+el('mode').onchange = () => {
+  updateSummary()
+  if (!active) showEntry(entries[0])
+}
+
+function download(bytes) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}))
+  const suffix = entries[0].range.trim().replace(/\s/g,'').replace(/[,，]/g,'_')
+  link.download = merging() ? 'PageCut-合并.pdf' : entries[0].name.replace(/\.pdf$/i,'').slice(0,60) + '_' +
+    (suffix.length < 40 ? suffix : 'selected') + '.pdf'
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+
+async function generate(inspect) {
   if (busy) return
-  const pages = validate()
-  if (!pages.length) return
+  const count = updateSummary()
+  if (!count) return
   lock(true)
   statusMessage('正在生成 PDF…')
   try {
-    const bytes = await extract(source, pages)
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}))
-    const suffix = el('range').value.trim().replace(/\s/g,'').replace(/[,，]/g,'_')
-    link.download = el('name').textContent.replace(/\.pdf$/i,'').slice(0,60) + '_' +
-      (suffix.length < 40 ? suffix : 'selected') + '.pdf'
-    document.body.append(link)
-    link.click()
-    link.remove()
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000)
-    statusMessage('已生成 ' + pages.length + ' 页 PDF，请查看浏览器下载记录。')
+    const bytes = merging() ? await mergePDF(entries, el('mode').value)
+      : await extract(entries[0].source, entries[0].indices)
+    if (inspect) {
+      preview?.destroy()
+      markActive(null)
+      expandPreview(true)
+      preview = createPreview(null)
+      preview.open(bytes, count)
+      statusMessage()
+      el('tools').scrollIntoView({ block: 'start' })
+    } else {
+      download(bytes)
+      statusMessage('已生成 ' + count + ' 页 PDF，请查看浏览器下载记录。')
+    }
   } catch {
     statusMessage('生成失败，请检查文件或缩小页码范围。', true)
   } finally { lock(false) }
 }
+el('form').onsubmit = event => {
+  event.preventDefault()
+  generate(false)
+}
+el('mergeSave').onclick = () => generate(false)
+el('inspect').onclick = () => generate(true)
 for (const id of ['help','license']) el(id).onclick = () => {
   el('tips').hidden = id !== 'help'
   el('terms').hidden = id !== 'license'

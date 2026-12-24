@@ -9,18 +9,18 @@ const url = pathToFileURL(path.resolve(__dirname, '../dist/PageCut.html')).href
 const tile = number => '.tile[data-index="' + (number - 1) + '"]'
 const thumb = number => tile(number) + ' .thumb'
 
-async function fixture() {
+async function fixture(name = '选页测试.pdf', width = 400) {
   const doc = await PDFDocument.create()
   for (let i = 1; i <= 9; i++) {
-    const page = doc.addPage([400 + i, i === 2 ? 200 : 600])
+    const page = doc.addPage([width + i, i === 2 ? 200 : 600])
     page.drawRectangle({ x: 10, y: 10, width: 380, height: 160, color: rgb(1, 0, 0) })
   }
-  return { name: '选页测试.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) }
+  return { name, mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()) }
 }
 
-async function downloaded(page) {
+async function downloaded(page, button = '#save') {
   const ready = page.waitForEvent('download')
-  await page.click('#save')
+  await page.click(button)
   const stream = await (await ready).createReadStream()
   const chunks = []
   for await (const chunk of stream) chunks.push(chunk)
@@ -97,5 +97,96 @@ test('断网单文件预览、选页、翻页、导出和回退', async t => {
   await page.getByText('预览不可用', { exact: false }).waitFor()
   await page.fill('#range', '3, 1')
   assert.deepEqual(await downloaded(page), [403,401])
+  assert.deepEqual(errors, [])
+})
+
+test('断网合并、多文件排序、独立页码、成品预览及回到提取模式', async t => {
+  const browser = await chromium.launch({ channel: process.env.PAGECUT_BROWSER || 'chrome' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ offline: true })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(10000)
+  const a = await fixture('第10份.pdf', 500)
+  const b = await fixture('第2份.pdf', 600)
+  const bad = { name: '损坏.pdf', mimeType: 'application/pdf', buffer: Buffer.from('invalid') }
+  await page.goto(url)
+  await page.setInputFiles('#file', [a,b,bad])
+  const rows = page.locator('.entry')
+  const first = rows.first(), last = rows.last()
+  await first.waitFor()
+  assert.equal(await rows.count(), 2)
+  assert.ok(await page.isHidden('#form'))
+  assert.match(await page.innerText('#issues'), /损坏.pdf/)
+  assert.equal(await page.innerText('#count'), '合并后共 18 页')
+  await first.locator('input').fill('3, 1')
+  await last.locator('input').fill('2, 4')
+  await page.waitForSelector(thumb(2) + ' canvas')
+  await page.click(thumb(5))
+  assert.equal(await last.locator('input').inputValue(), '2, 4-5')
+  await page.click('#sort')
+  assert.equal(await first.locator('.filename').innerText(), b.name)
+  assert.equal(await first.locator('input').inputValue(), '2, 4-5')
+  await first.locator('.grip').dragTo(last)
+  assert.equal(await first.locator('.filename').innerText(), a.name)
+  assert.deepEqual(await downloaded(page, '#mergeSave'), [503,501,602,604,605])
+  await page.selectOption('#mode', 'alternate')
+  assert.ok(await page.isDisabled('#mergeSave'))
+  await last.locator('.up').click()
+  assert.deepEqual(await downloaded(page, '#mergeSave'), [602,503,604,501,605])
+  await page.selectOption('#mode', 'reverseBack')
+  assert.deepEqual(await downloaded(page, '#mergeSave'), [602,501,604,503,605])
+  await page.selectOption('#mode', 'blank')
+  assert.equal(await page.innerText('#count'), '合并后共 6 页')
+  await page.click('#inspect')
+  await page.waitForSelector(thumb(6) + ' canvas')
+  assert.equal(await page.locator('.tile').count(), 6)
+  await page.click(thumb(4))
+  await page.waitForSelector('#large canvas')
+  assert.ok(await page.isHidden('#pick'))
+  await page.keyboard.press('Escape')
+  assert.deepEqual(await downloaded(page, '#mergeSave'), [602,604,605,605,503,501])
+  await first.locator('input').fill('0')
+  assert.ok(await page.isDisabled('#inspect'))
+  assert.ok(await page.isDisabled('#mergeSave'))
+  await first.locator('input').fill('1')
+  assert.equal(await page.innerText('#previewName'), b.name)
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+  await first.locator('.remove').click()
+  assert.ok(await page.isHidden('#merge'))
+  assert.equal(await page.inputValue('#range'), '3, 1')
+  assert.deepEqual(await downloaded(page), [503,501])
+  const chooser = page.waitForEvent('filechooser')
+  await page.click('#add')
+  await (await chooser).setFiles(a)
+  await last.locator('input').fill('2')
+  assert.deepEqual(await downloaded(page, '#mergeSave'), [503,501,502])
+  await page.setInputFiles('#file', bad)
+  await page.locator('#issues').getByText(/损坏.pdf/).waitFor()
+  assert.equal(await rows.count(), 2)
+  await page.click('#change')
+  assert.equal(await rows.count(), 0)
+  // Simulate dropping local files, including appending to the existing workspace.
+  async function drop(target, files) {
+    await page.locator(target).evaluate((zone, payload) => {
+      const dataTransfer = new DataTransfer()
+      for (const { name, bytes } of payload)
+        dataTransfer.items.add(new File([bytes], name, { type: 'application/pdf' }))
+      zone.dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true, cancelable: true }))
+    }, files.map(file => ({ name: file.name, bytes: new Uint8Array(file.buffer) })))
+  }
+  await drop('#drop', [a,b])
+  await first.waitFor()
+  await first.locator('input').fill('2')
+  await drop('#edit', [b])
+  await rows.nth(2).waitFor()
+  assert.equal(await page.innerText('#count'), '合并后共 19 页')
+  await page.click('#change')
+  await page.setInputFiles('#file', a)
+  await page.waitForSelector('#range')
+  await drop('#edit', [b])
+  await first.waitFor()
+  assert.equal(await first.locator('input').inputValue(), '1-9')
   assert.deepEqual(errors, [])
 })

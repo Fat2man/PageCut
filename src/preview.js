@@ -37,7 +37,7 @@ async function loadRenderer() {
 
 // A session owns its PDF.js worker, pending renders and object references.
 // File replacement cancels the session even while modules or pages are loading.
-function createPreview(onToggle) {
+function createPreview(range, onToggle) {
   const grid = el('grid')
   const viewer = el('viewer')
   let loading, doc, observer, total, current, anchor
@@ -106,7 +106,9 @@ function createPreview(onToggle) {
         grid.children[i]?.querySelector('.thumb').setAttribute('aria-pressed', next.has(i))
     }
     selected = next
-    if (doc) el('previewStatus').textContent = invalid
+    if (doc) el('previewStatus').textContent = !range
+      ? '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
+      : invalid
       ? '请先修正或清空页码，再点选页面。'
       : '单击选页，按住 Shift 连选。双击或点击放大镜查看大图。'
     el('pick').disabled = invalid
@@ -114,7 +116,7 @@ function createPreview(onToggle) {
   }
 
   function toggle(index, shift) {
-    if (invalid) return el('range').focus()
+    if (invalid) return range.focus()
     onToggle(formatPages(togglePage(selected, index, shift ? anchor : null)))
     anchor = index
   }
@@ -125,6 +127,7 @@ function createPreview(onToggle) {
     el('viewerTitle').textContent = '第 ' + (index + 1) + ' 页 / 共 ' + total + ' 页'
     el('prev').disabled = !index
     el('next').disabled = index === total - 1
+    el('pick').hidden = !range
     el('pick').textContent = selected.has(index) ? '取消选择' : '选择此页'
     if (!viewer.open) viewer.showModal()
     release(el('large'))
@@ -140,6 +143,10 @@ function createPreview(onToggle) {
       const thumb = tile.querySelector('.thumb')
       thumb.setAttribute('aria-label', '第 ' + (index + 1) + ' 页')
       thumb.setAttribute('aria-pressed', selected.has(index))
+      if (!range) {
+        thumb.removeAttribute('aria-pressed')
+        tile.querySelector('.zoom').hidden = true
+      }
       const zoom = tile.querySelector('.zoom')
       zoom.title = '放大第 ' + (index + 1) + ' 页'
       zoom.setAttribute('aria-label', zoom.title)
@@ -151,7 +158,7 @@ function createPreview(onToggle) {
       const tile = event.target.closest('.tile')
       if (!tile) return
       const index = Number(tile.dataset.index)
-      if (event.target.closest('.zoom')) return show(index)
+      if (!range || event.target.closest('.zoom')) return show(index)
       if (!event.target.closest('.thumb')) return
       // Restore the exact input before opening a double-clicked page. Toggling
       // twice would move a previously selected page to the end of the export.
@@ -160,7 +167,7 @@ function createPreview(onToggle) {
         onToggle(firstClick.range)
         return show(index)
       }
-      firstClick = { index, anchor, range: el('range').value }
+      firstClick = { index, anchor, range: range.value }
       toggle(index, event.shiftKey)
     }
     el('prev').onclick = () => show(current - 1)
@@ -212,7 +219,7 @@ function createPreview(onToggle) {
       if (closed) return
       destroy()
       el('jump').hidden = grid.hidden = true
-      el('previewStatus').textContent = '预览不可用，仍可输入页码下载 PDF。'
+      el('previewStatus').textContent = range ? '预览不可用，仍可输入页码下载 PDF。' : '预览不可用，仍可合并下载。'
     }
   }
 

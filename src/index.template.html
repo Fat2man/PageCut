@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
-<title>PageCut · PDF 页面提取</title>
+<title>PageCut · PDF 页面提取与合并</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f8f9f6;color:#183633;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
@@ -33,6 +33,46 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #edit{text-align:left;margin-top:20px;padding:clamp(16px,3vw,28px)}
 #name{overflow-wrap:anywhere;display:block}
 #change{flex:none}
+.actions,.options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.actions{flex-shrink:0}
+#add,#inspect,.view[aria-pressed=true]{border-radius:8px;background:#e5f4ee;color:#106b58;font-weight:600;padding:8px 12px}
+#add:hover,#inspect:hover{background:#d2ebdf}
+#edit.over{outline:2px dashed #168467;outline-offset:4px}
+#files{list-style:none;padding:0;margin:8px 0 16px;border-top:1px solid #dfe6e1}
+.entry{display:grid;align-items:center;gap:12px;grid-template-columns:42px minmax(0,1fr) minmax(150px,25%) auto;padding:13px 8px;border-bottom:1px solid #dfe6e1}
+.entry.active{background:#f4faf7;box-shadow:inset 3px 0 #168467}
+.entry.target{box-shadow:inset 0 -3px #168467}
+.entry .actions{gap:2px}
+.entry button{border-radius:7px;padding:7px}
+.entry button:hover:enabled{background:#dcefe8}
+.entry button:disabled{opacity:.32}
+.entry .remove:hover:enabled{color:#a43320;background:#ffefeb}
+.grip{display:flex;align-items:center;cursor:grab;color:#617872;font-size:14px;font-variant-numeric:tabular-nums}
+.grip svg{width:18px;stroke-width:3}
+.filename,#previewName,#issues{overflow-wrap:anywhere}
+.filename{display:block;font-size:15px}
+.entry input,#mode{font:inherit;font-size:15px;color:inherit;background:white;padding:8px 10px;border:1px solid #abc6bc;border-radius:8px}
+.entry input[aria-invalid=true]{border-color:#b13b21}
+.entry small{display:block}
+.issue,#issues,#modeError{color:#b13b21;font-size:14px}
+#issues:not(:empty),#modeError:not(:empty){margin:12px 0}
+#mergeBar{margin-top:16px;flex-wrap:wrap}
+#sort{color:#106b58}
+.options{font-size:14px}
+#mergeActions{margin:18px 0;flex-wrap:wrap}
+#mergeSave{margin:0;padding:11px 24px}
+#previewName{font-size:14px;color:#627573;font-weight:400}
+.thumb:not([aria-pressed])::before{display:none}
+.thumb:not([aria-pressed]){cursor:zoom-in}
+@media(max-width:780px){
+  #fileHeader,#mergeActions{flex-wrap:wrap}
+  .entry{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:10px}
+  .entry .pageField,.entry .actions{grid-column:2}
+  .entry .actions{justify-content:space-between}
+  #mergeActions .actions{width:100%}
+  #mergeActions button{flex:1;white-space:nowrap;padding:10px 8px}
+  #mergeActions .options{width:100%;justify-content:space-between}
+}
 #form{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
 #form label,#hint{grid-column:1/-1}
 label{font-weight:600}
@@ -79,14 +119,14 @@ footer{font-size:13px;border-top:1px solid #dee6df;max-width:720px;width:92%;pad
 dialog{width:min(500px,92%);padding:26px;color:inherit}
 dialog::backdrop{background:#10282255}
 pre{white-space:pre-wrap;font-size:12px}
-[hidden]{display:none}
+[hidden]{display:none!important}
 </style>
 <header><div class="brand"><!--logo-->PageCut</div>
 <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button></header>
 <main>
-<h1>提取 PDF 页面</h1>
-<p>选出你需要的页面，保存为新的 PDF 文件</p>
-<input hidden type="file" accept=".pdf,application/pdf" id="file">
+<h1 id="title">提取与合并 PDF</h1>
+<p>从一份 PDF 中提取页面，或将多份 PDF 合为一份</p>
+<input hidden type="file" multiple accept=".pdf,application/pdf" id="file">
 <section id="start">
 <div id="drop">
 <svg class="art" viewBox="0 0 180 132" aria-hidden="true">
@@ -101,13 +141,30 @@ pre{white-space:pre-wrap;font-size:12px}
 <path d="M26 33v14m-7-7h14m119 37v10m-5-5h10" stroke="#429b82" stroke-width="3"/>
 </svg>
 <h2>拖放 PDF 文件到这里</h2>
-<small>或从设备中选择一个文件</small>
+<small>支持多选，添加多个文件后可调整合并顺序</small>
 <button class="main" id="choose"><svg viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h5l3 3h7q2 0 2 2v10q0 1-2 1H5q-2 0-2-1M3 10h19"/></svg>选择 PDF 文件</button>
 </div>
 <button id="demo">试用 200 页示例文件 →</button>
 </section>
 <section hidden id="edit">
-<div class="row"><div><strong id="name"></strong><small id="count"></small></div><button id="change">更换文件</button></div>
+<div class="row" id="fileHeader"><div><strong id="name"></strong><small id="count"></small></div>
+<div class="actions"><button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加 PDF</button><button id="change">更换文件</button></div></div>
+<div id="issues" role="alert"></div>
+<div id="merge" hidden>
+<div class="row" id="mergeBar"><small>拖动序号调整顺序。每份文件可单独输入页码，如 1, 3-5。</small>
+<button id="sort"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16m-3-3 3 3 3-3M11 6h10M11 12h7M11 18h4"/></svg>按文件名排序</button></div>
+<ol id="files" aria-label="合并文件顺序"></ol>
+<div class="row" id="mergeActions">
+<div class="options"><label for="mode">合并方式</label><select id="mode">
+<option value="sequence">按文件顺序</option>
+<option value="blank">文件间插入空白页</option>
+<option value="alternate">正反面交叉</option>
+<option value="reverseBack">正反面交叉（背面倒序）</option>
+</select></div>
+<div class="actions"><button id="inspect">预览合并结果</button><button class="main" id="mergeSave">合并下载</button></div></div>
+<small id="modeHint" hidden>第一份为正面，第二份为背面。两份页数相同，或正面多一页。</small>
+<div id="modeError" role="alert"></div>
+</div>
 <form id="form">
 <label for="range">提取页码</label>
 <input id="range" placeholder="例如 50-80" autocomplete="off" aria-describedby="hint">
@@ -115,7 +172,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <button class="main" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="saveLabel">下载 PDF</span></button>
 </form>
 <div class="row" id="tools">
-<button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览</button>
+<button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览<span id="previewName"></span></button>
 <form class="row" id="jump"><label for="pageNumber">跳至</label><input id="pageNumber" type="number" min="1" required value="1" aria-label="目标页码">页<button>定位</button></form>
 </div>
 <div id="preview">
@@ -130,6 +187,18 @@ pre{white-space:pre-wrap;font-size:12px}
 </div>
 </main>
 <footer>PageCut 1.0<button id="license">开源许可 · MIT</button></footer>
+<template id="fileRow">
+<li class="entry">
+<div class="grip" draggable="true" title="拖动排序"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h.1M7 12h.1M7 19h.1M14 5h.1M14 12h.1M14 19h.1"/></svg><span></span></div>
+<div><strong class="filename"></strong><small class="details"></small></div>
+<div class="pageField"><input autocomplete="off" placeholder="输入页码"><small class="issue"></small></div>
+<div class="actions">
+<button class="view">预览选页</button>
+<button class="up" title="上移" aria-label="上移"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+<button class="down" title="下移" aria-label="下移"><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
+<button class="remove" title="移除" aria-label="移除"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+</div></li>
+</template>
 <template id="tile">
 <div class="tile">
 <button class="thumb" aria-pressed="false"><span class="sheet">加载中…</span><span class="number"></span></button>
@@ -144,7 +213,10 @@ pre{white-space:pre-wrap;font-size:12px}
 <dialog id="info"><div class="row"><strong>PageCut</strong><button id="close">关闭 ×</button></div>
 <div id="tips"><h2>如何提取页面？</h2>
 <ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
-点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
+点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
+<h2>如何合并 PDF？</h2>
+同时选择多份 PDF，或在选页时点击「添加 PDF」。拖动序号或点击箭头排序，为每份文件选页，预览合并结果后下载。交叉合并适用于分别扫描的正反面。<br>
+暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
 <pre id="terms"><!--licenses--></pre></dialog>
 <!--scripts-->
 </html>
