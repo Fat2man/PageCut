@@ -117,6 +117,23 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #editPages #whole{background:#106b58;color:white;margin-left:auto}
 #quick{margin:0 0 12px}
 #quick button{padding:5px 12px;background:#f2f7f5;border-color:transparent}
+.homeActions{justify-content:center;margin-top:14px}
+.homeActions #demo{margin:0}
+.panel{text-align:left;padding:20px;margin-top:20px}
+.panel .row{flex-wrap:wrap}
+.panel .main,.bar .main{margin:0;background:#106b58;color:white;padding:10px 20px}
+.bar .main:hover:enabled{background:#095345}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px;margin:16px 0}
+.fields label{font-size:14px;min-width:0}
+.fields :is(select,input){margin:5px 0 0;font:400 15px system-ui;color:inherit;background:white;border:1px solid #abc6bc;border-radius:8px;width:100%;padding:8px;height:42px}
+#photos{list-style:none;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));padding:0}
+#photos li{border:1px solid #dae6df;border-radius:10px;padding:8px;min-width:0;cursor:grab}
+#photos li.target{outline:2px solid #168467}
+#photos img{display:block;width:100%;height:148px;object-fit:contain;background:#f4f7f5}
+#photos span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:6px 0;font-size:14px}
+#photos .row{gap:2px}
+#photos button{padding:4px}
+#pictures.over{outline:2px dashed #168467}
 #split:not([hidden])~#quick{display:none}
 label{font-weight:600}
 input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:13px;font-size:18px;outline-color:#12715c}
@@ -187,7 +204,21 @@ pre{white-space:pre-wrap;font-size:12px}
 <small>支持多选，添加多个文件后可调整合并顺序</small>
 <button class="main" id="choose"><svg viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h5l3 3h7q2 0 2 2v10q0 1-2 1H5q-2 0-2-1M3 10h19"/></svg>选择 PDF 文件</button>
 </div>
-<button id="demo">试用 200 页示例文件 →</button>
+<div class="bar homeActions"><button id="imageChoose">图片转 PDF</button><button id="demo">试用 200 页示例文件 →</button></div>
+</section>
+<input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden>
+<section id="pictures" class="panel" hidden>
+<div class="row"><strong id="photoCount"></strong><div class="bar"><button id="morePhotos">添加图片</button><button id="leavePhotos">返回首页</button></div></div>
+<div class="fields">
+<label>纸张<select id="paper"><option>A4</option><option>A3</option><option value="native">原图尺寸</option></select></label>
+<label>方向<select id="direction"><option value="auto">自动</option><option value="portrait">纵向</option><option value="landscape">横向</option></select></label>
+<label>每页图片<select id="perSheet"><option value="1">1 张</option><option value="2">2 张</option><option value="4">4 张</option><option value="6">6 张</option><option value="9">9 张</option></select></label>
+<label>四周边距（毫米）<input id="margin" type="number" value="10" min="0" max="50"></label>
+<label>适应方式<select id="fit"><option value="contain">完整显示</option><option value="cover">填满并裁剪</option></select></label>
+</div>
+<small>可拖入 PNG、JPG、WebP，拖动图片调整顺序。原图尺寸按每像素 1 磅单张排版。</small>
+<ol id="photos"></ol>
+<div class="row"><button id="photoSort">按文件名排序</button><div class="bar"><button id="photoOpen">生成后继续编辑</button><button id="photoSave" class="main">下载 PDF</button></div></div>
 </section>
 <section hidden id="edit">
 <div class="row" id="fileHeader"><div><strong id="name"></strong><small id="count"></small></div>

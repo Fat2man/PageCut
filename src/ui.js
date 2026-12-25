@@ -10,6 +10,7 @@ function statusMessage(message = '', error = false) {
 function lock(value) {
   busy = value
   el('edit').inert = el('start').inert = value
+  el('pictures').inert = value
   el('edit').setAttribute('aria-busy', value)
 }
 
@@ -277,7 +278,10 @@ for (const zone of [el('drop'), el('edit')]) {
   zone.ondrop = event => {
     event.preventDefault()
     zone.classList.remove('over')
-    addFiles(Array.from(event.dataTransfer.files))
+    const files = Array.from(event.dataTransfer.files)
+    if (zone === el('drop') && files.length && files.every(f => f.type.startsWith('image/')))
+      pictures.add(files)
+    else addFiles(files)
   }
 }
 el('expand').onclick = () => expandPreview(el('preview').hidden)

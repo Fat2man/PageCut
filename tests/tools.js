@@ -65,3 +65,33 @@ test('快捷选页', async t => {
   assert.equal(await p.inputValue('.entry:last-child input'),'2')
   assert.equal(await p.inputValue('.entry:first-child input'),'5, 4, 3, 2, 1')
 })
+
+async function photo(p, w=80, h=40, type='image/png') {
+  const encoded = await p.evaluate(({w,h,type}) => {
+    const c = document.createElement('canvas')
+    c.width = w
+    c.height = h
+    c.getContext('2d').fillRect(0,0,w,h)
+    return c.toDataURL(type).split(',')[1]
+  },{w,h,type})
+  return {name:'图'+w+'.'+type.slice(6), mimeType:type, buffer:Buffer.from(encoded,'base64')}
+}
+
+test('图片转PDF', async t => {
+  const p = await open(t)
+  await p.setInputFiles('#images',[await photo(p),await photo(p,40,60,'image/jpeg'),await photo(p,30,30,'image/webp')])
+  await p.waitForSelector('#photos li')
+  await p.dragAndDrop('#photos li:first-child','#photos li:last-child')
+  await p.selectOption('#paper','native')
+  await p.fill('#margin','0')
+  const pdf = await PDFDocument.load(await download(p,'#photoSave'))
+  assert.deepEqual(pdf.getPages().map(pg=>pg.getWidth()),[40,30,80])
+  await p.selectOption('#paper','A3')
+  await p.selectOption('#perSheet','2')
+  await p.selectOption('#fit','cover')
+  await p.click('#photoOpen')
+  await p.waitForSelector('.thumb canvas')
+  const out = await PDFDocument.load(await download(p,'#save'))
+  assert.equal(out.getPageCount(),2)
+  assert.ok(out.getPage(0).getHeight()>1100)
+})
