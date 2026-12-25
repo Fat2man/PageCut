@@ -73,6 +73,7 @@ function expandPreview(show) {
 
 function markActive(entry) {
   active = entry
+  el('quick').hidden = !entry
   for (const item of entries) {
     item.row.classList.toggle('active', item === active)
     item.row.querySelector('.view').setAttribute('aria-pressed', item === active)
@@ -281,6 +282,16 @@ for (const zone of [el('drop'), el('edit')]) {
 }
 el('expand').onclick = () => expandPreview(el('preview').hidden)
 el('range').oninput = () => editRange(entries[0], el('range').value)
+el('quick').onclick = event => {
+  const choice = event.target.dataset.choice
+  if (!choice || !active) return
+  if (active.error && ['invert','reverse'].includes(choice)) return statusMessage(active.error, true)
+  const pages = quickPages(active.total, active.indices, choice)
+  const input = merging() ? active.row.querySelector('input') : el('range')
+  input.value = formatPages(pages)
+  editRange(active, input.value)
+  if (pages.length) preview.locate(pages[0])
+}
 el('sort').onclick = () => {
   const names = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
   entries.sort((a, b) => names.compare(a.name, b.name))

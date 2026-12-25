@@ -79,4 +79,17 @@ function togglePage(indices, index, anchor = null) {
   return [...selected]
 }
 
-if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF }
+function quickPages(total, current, choice) {
+  const all = Array.from({ length: total }, (_, i) => i)
+  const selected = new Set(current)
+  switch (choice) {
+    case 'all': return all
+    case 'odd': return all.filter(i => i % 2 === 0)
+    case 'even': return all.filter(i => i % 2 === 1)
+    case 'invert': return all.filter(i => !selected.has(i))
+    case 'reverse': return current.length ? [...current].reverse() : all.reverse()
+    case 'clear': return []
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF, quickPages }

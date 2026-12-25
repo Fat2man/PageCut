@@ -115,6 +115,9 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #editPages{grid-column:1/-1;margin-top:8px}
 #editPages #removePages{color:#b13b21}
 #editPages #whole{background:#106b58;color:white;margin-left:auto}
+#quick{margin:0 0 12px}
+#quick button{padding:5px 12px;background:#f2f7f5;border-color:transparent}
+#split:not([hidden])~#quick{display:none}
 label{font-weight:600}
 input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:13px;font-size:18px;outline-color:#12715c}
 #save{margin:0;min-width:200px;grid-row:2;grid-column:2}
@@ -250,6 +253,11 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="row" id="tools">
 <button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览<span id="previewName"></span></button>
 <form class="row" id="jump"><label for="pageNumber">跳至</label><input id="pageNumber" type="number" min="1" required value="1" aria-label="目标页码">页<button>定位</button></form>
+</div>
+<div id="quick" class="bar" role="group" aria-label="快捷选页">
+<button data-choice="all">全选</button><button data-choice="odd">奇数页</button>
+<button data-choice="even">偶数页</button><button data-choice="invert">反选</button>
+<button data-choice="reverse" title="倒序排列已选页，未选择时倒序全选">倒序</button><button data-choice="clear">清空</button>
 </div>
 <div id="preview">
 <div id="previewStatus" role="status"></div>
@@ -1443,7 +1451,20 @@ function togglePage(indices, index, anchor = null) {
   return [...selected]
 }
 
-if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF }
+function quickPages(total, current, choice) {
+  const all = Array.from({ length: total }, (_, i) => i)
+  const selected = new Set(current)
+  switch (choice) {
+    case 'all': return all
+    case 'odd': return all.filter(i => i % 2 === 0)
+    case 'even': return all.filter(i => i % 2 === 1)
+    case 'invert': return all.filter(i => !selected.has(i))
+    case 'reverse': return current.length ? [...current].reverse() : all.reverse()
+    case 'clear': return []
+  }
+}
+
+if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF, quickPages }
 
 </script>
 <script>
@@ -1870,6 +1891,7 @@ function expandPreview(show) {
 
 function markActive(entry) {
   active = entry
+  el('quick').hidden = !entry
   for (const item of entries) {
     item.row.classList.toggle('active', item === active)
     item.row.querySelector('.view').setAttribute('aria-pressed', item === active)
@@ -2078,6 +2100,16 @@ for (const zone of [el('drop'), el('edit')]) {
 }
 el('expand').onclick = () => expandPreview(el('preview').hidden)
 el('range').oninput = () => editRange(entries[0], el('range').value)
+el('quick').onclick = event => {
+  const choice = event.target.dataset.choice
+  if (!choice || !active) return
+  if (active.error && ['invert','reverse'].includes(choice)) return statusMessage(active.error, true)
+  const pages = quickPages(active.total, active.indices, choice)
+  const input = merging() ? active.row.querySelector('input') : el('range')
+  input.value = formatPages(pages)
+  editRange(active, input.value)
+  if (pages.length) preview.locate(pages[0])
+}
 el('sort').onclick = () => {
   const names = new Intl.Collator('zh-CN', { numeric: true, sensitivity: 'base' })
   entries.sort((a, b) => names.compare(a.name, b.name))

@@ -49,3 +49,19 @@ test('页面编辑', async t => {
   await p.click('#removePages')
   assert.match(await p.innerText('#status'),/至少/)
 })
+
+test('快捷选页', async t => {
+  const p = await open(t)
+  await p.setInputFiles('#file', await sample())
+  for (const [choice, expected] of [['odd','1, 3, 5'],['invert','2, 4'],['reverse','4, 2'],['even','2, 4'],['all','1-5'],['clear','']]) {
+    await p.click('[data-choice=' + choice + ']')
+    assert.equal(await p.inputValue('#range'),expected)
+  }
+  await p.click('[data-choice=reverse]')
+  const pdf = await PDFDocument.load(await download(p,'#save'))
+  assert.deepEqual(pdf.getPages().map(pg => pg.getWidth()),[305,304,303,302,301])
+  await p.setInputFiles('#file', await sample(2))
+  await p.click('[data-choice=even]')
+  assert.equal(await p.inputValue('.entry:last-child input'),'2')
+  assert.equal(await p.inputValue('.entry:first-child input'),'5, 4, 3, 2, 1')
+})
