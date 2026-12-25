@@ -97,3 +97,14 @@ test('交叉合并依照正背选页顺序，允许背面倒序和单独尾页',
   assert.throws(() => mergePlan([b,a], 'reverseBack'), /正面多一页/)
   assert.throws(() => mergePlan([a,{ indices: [] }]), /至少选择一页/)
 })
+
+test('拖拽页序按原文档缝隙插入，向前向后和多选均不丢页', () => {
+  const { pageMovePlan } = require('../src/core')
+  assert.deepEqual(pageMovePlan(5,[0],3), {order:[1,2,0,3,4],start:2})
+  assert.deepEqual(pageMovePlan(5,[4],0), {order:[4,0,1,2,3],start:0})
+  assert.deepEqual(pageMovePlan(6,[3,1],6), {order:[0,2,4,5,1,3],start:4})
+  assert.deepEqual(pageMovePlan(6,[1,4],3), {order:[0,2,1,4,3,5],start:2})
+  for (const gap of [1,2,3,6,-1]) assert.equal(pageMovePlan(5,[1,2],gap),null)
+  assert.equal(pageMovePlan(5,[5],0),null)
+  assert.equal(pageMovePlan(1,[0],1),null)
+})

@@ -117,6 +117,30 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #editPages #whole{background:#106b58;color:white;margin-left:auto}
 #quick{margin:0 0 12px}
 #quick button{padding:5px 12px;background:#f2f7f5;border-color:transparent}
+#groupOption{display:flex;align-items:center;gap:6px;font:14px system-ui;color:#355c54;margin-left:auto}
+#groupMove{width:16px;height:16px;margin:0;accent-color:#106b58}
+#grid.sortable{user-select:none}
+#grid.sortable .thumb{cursor:grab}
+.pageGrip{display:none;position:absolute;bottom:0;right:0;width:32px;height:30px;padding:0;touch-action:none;cursor:grab}
+.sortable .pageGrip{display:flex}
+.pageGrip svg{stroke-width:3;pointer-events:none}
+.pageGrip:focus-visible{outline:2px solid #cf762b;outline-offset:-3px;border-radius:7px}
+.thumb[aria-pressed=true]~.pageGrip{color:white}
+.originalPage{position:absolute;left:6px;bottom:5px;font-size:11px;line-height:20px;font-weight:400}
+.tile.lifted{opacity:.4}
+.tile.insert-before::after,.tile.insert-after::after{content:'';position:absolute;width:4px;border-radius:4px;top:0;bottom:0;background:#e47536;pointer-events:none}
+.tile.insert-before::after{left:-8px}
+.tile.insert-after::after{right:-8px}
+.pageGhost{pointer-events:none;position:fixed;z-index:10;left:0;top:0;padding:5px;background:#106b58;border-radius:10px;box-shadow:0 8px 24px #173e3940;color:white;text-align:center;font-size:13px}
+.pageGhost canvas{display:block;max-height:96px;max-width:100%;margin:0 auto 4px;border-radius:6px}
+.pageGhost span{display:block;padding:0 6px}
+body.moving,body.moving *{cursor:grabbing!important}
+@media(max-width:620px){
+  #groupOption{margin-left:4px}
+  .originalPage{bottom:32px;background:#edf7f2;color:#106b58;border-radius:4px;padding:0 4px}
+  .tile.insert-before::after{left:-6px}
+  .tile.insert-after::after{right:-6px}
+}
 .homeActions{justify-content:center;margin-top:14px}
 #batchList{padding:0;max-height:34vh;overflow:auto;list-style:none;border-block:1px solid #dfe6e1}
 #batchList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,40%);gap:12px;padding:9px 4px;font-size:14px;overflow-wrap:anywhere}
@@ -306,6 +330,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <button data-choice="all">全选</button><button data-choice="odd">奇数页</button>
 <button data-choice="even">偶数页</button><button data-choice="invert">反选</button>
 <button data-choice="reverse" title="倒序排列已选页，未选择时倒序全选">倒序</button><button data-choice="clear">清空</button>
+<label id="groupOption" hidden><input type="checkbox" id="groupMove">成组移动已选页</label>
 </div>
 <div id="preview">
 <div id="previewStatus" role="status"></div>
@@ -334,6 +359,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <template id="tile">
 <div class="tile">
 <button class="thumb" aria-pressed="false"><span class="sheet">加载中…</span><span class="number"></span></button>
+<button class="pageGrip" type="button" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.1M9 12h.1M9 19h.1M15 5h.1M15 12h.1M15 19h.1"/></svg></button>
 <button class="zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></button>
 </div>
 </template>
@@ -398,6 +424,13 @@ pre{white-space:pre-wrap;font-size:12px}
 <dialog id="packing" aria-labelledby="packText">
 <strong id="packText" role="status"></strong><progress id="packProgress"></progress><button id="cancelPack">取消打包</button>
 </dialog>
+<dialog id="moveDialog" aria-labelledby="moveTitle">
+<form id="moveForm">
+<div class="row"><strong id="moveTitle">移动页面</strong><button type="button" id="closeMove">取消</button></div>
+<div class="fields"><label>移动后的起始页码<input id="movePosition" type="number" min="1" required></label></div>
+<small id="moveHint"></small><button class="main">确认移动</button>
+</form>
+</dialog>
 <dialog id="viewer" aria-labelledby="viewerTitle">
 <div class="row"><strong id="viewerTitle"></strong><button id="closeViewer">关闭</button></div>
 <div id="large"></div>
@@ -407,6 +440,8 @@ pre{white-space:pre-wrap;font-size:12px}
 <div id="tips"><h2>如何提取页面？</h2>
 <ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
 点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
+<h2>如何调整页面顺序？</h2>
+在单份 PDF 的「提取页面」中拖动缩略图，按橙色插入线放下。触屏请拖右下角的六点手柄。选中多页后可勾选「成组移动已选页」。手柄获得焦点后可按 Alt + 左右方向键前后移动，或按 Alt + Home / End 移至首尾。排序后下载整份 PDF 可保留所有页面，下载选页仅导出勾选内容。
 <h2>如何拆分 PDF？</h2>
 选择一份 PDF 后切换到「拆分 PDF」。从原文件全部页面开始拆分，提取页码独立保留。自定义区间用分号分文件，如 1-3;4,6。可从清单单独下载，也可打包为 ZIP。
 <h2>如何合并 PDF？</h2>

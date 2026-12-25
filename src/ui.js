@@ -84,13 +84,21 @@ function markActive(entry) {
 
 // Keep just one PDF.js session alive. Its input and callback both belong to
 // the same entry, including when the user reorders files with identical names.
-function showEntry(entry) {
+function showEntry(entry, navigation) {
   preview?.destroy()
   markActive(entry)
   const input = merging() ? entry.row.querySelector('input') : el('range')
   preview = createPreview(input, value => {
     input.value = value
     editRange(entry, value, false)
+  }, merging() ? null : {
+    pages: entry.history.at(-1)?.pages,
+    navigation,
+    move: (moving, gap, origin, focus) => {
+      const plan = pageMovePlan(entry.total, moving, gap)
+      if (plan && active === entry && !entry.error && el('split').hidden)
+        editPages('move', { ...plan, origin, focus, count: moving.length })
+    }
   })
   // PDF.js transfers the buffer to its worker; pdf-lib retains its original copy.
   preview.open(entry.file && !entry.history.length ? entry.file.arrayBuffer() : entry.source.save(), entry.total)
@@ -108,7 +116,7 @@ function editRange(entry, value, typed = true) {
   }
 }
 
-function renderEntries(focus = active) {
+function renderEntries(focus = active, navigation) {
   const multi = merging()
   const switchingMode = el('form').hidden !== multi
   splitUI.reset()
@@ -142,7 +150,7 @@ function renderEntries(focus = active) {
   })
   updateSummary()
   if (switchingMode || active !== focus || !entries.includes(active))
-    showEntry(entries.includes(focus) ? focus : entries[0])
+    showEntry(entries.includes(focus) ? focus : entries[0], navigation)
   if (!multi && !busy) el('range').focus()
 }
 
@@ -263,6 +271,7 @@ el('file').onchange = async event => {
 }
 el('demo').onclick = () => addFiles([null])
 el('change').onclick = () => {
+  el('groupMove').checked = false
   splitUI.reset()
   preview?.destroy()
   preview = active = dragging = null
@@ -377,7 +386,7 @@ for (const id of ['help','license']) el(id).onclick = () => {
 el('close').onclick = () => el('info').close()
 
 // History stores page references and quarter-turns, never copies of whole PDF files.
-async function editPages(action) {
+async function editPages(action, move) {
   const entry = entries[0]
   if (busy || merging()) return
   const selected = new Set(entry.indices)
@@ -386,13 +395,30 @@ async function editPages(action) {
   const history = entry.history.slice()
   const previous = history.at(-1)?.pages ?? entry.original.getPageIndices().map(index => ({ index, angle: 0 }))
   let range = entry.range
+  let navigation
   if (action === 'undo') {
-    range = history.pop().range
+    const step = history.pop()
+    range = step.range
+    if (step.origin !== undefined) navigation = { index: step.origin }
+  } else if (action === 'move') {
+    // 先用移动前的位置取回原始页引用和已有旋转，再把选区映射到新页码。
+    const pages = move.order.map(index => previous[index])
+    history.push({pages, range, origin: move.origin})
+    range = formatPages(move.order.flatMap((index, i) => selected.has(index) ? [i] : []))
+    navigation = { index: move.start, focus: move.focus }
   } else {
     const pages = action === 'delete' ? previous.filter((_, i) => !selected.has(i))
       : previous.map((item, i) => selected.has(i) ? { index: item.index, angle: item.angle + action } : item)
     history.push({ pages, range })
     if (action === 'delete') range = ''
+  }
+  if (navigation) {
+    // 重载预览时临时保留面板高度，避免长文档在拖放后跳回页面顶部。
+    const grid = el('grid')
+    navigation.height = el('preview').offsetHeight
+    navigation.top = grid.getBoundingClientRect().top
+    navigation.windowY = window.scrollY
+    navigation.scroll = grid.scrollTop
   }
   lock(true)
   try {
@@ -409,8 +435,11 @@ async function editPages(action) {
     }
     Object.assign(entry, { source, total: source.getPageCount(), range, history })
     active = null
-    renderEntries(entry)
-    if (history.length) statusMessage('已更新页面。点击「下载整份 PDF」保存全部 ' + entry.total + ' 页。')
+    renderEntries(entry, navigation)
+    if (action === 'move') {
+      const target = move.count === 1 ? String(move.start+1) : (move.start+1) + '–' + (move.start+move.count)
+      statusMessage('已移至第 ' + target + ' 页。点击「下载整份 PDF」保存新页序。')
+    } else if (history.length) statusMessage('已更新页面。点击「下载整份 PDF」保存全部 ' + entry.total + ' 页。')
   } catch { statusMessage('编辑失败，已保留上次结果。', true) }
   finally { lock(false) }
 }

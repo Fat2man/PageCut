@@ -92,4 +92,24 @@ function quickPages(total, current, choice) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF, quickPages }
+// gap 是移动前的插入缝，0 表示首页之前，total 表示末页之后。
+// 先扣除缝前被移走的页数，避免向后拖动时多移一页。多选按当前文档顺序移动。
+function pageMovePlan(total, moving, gap) {
+  const picked = new Set(moving)
+  const block = [], rest = []
+  let start = 0
+  if (!picked.size || !Number.isInteger(gap) || gap < 0 || gap > total) return null
+  for (let i = 0; i < total; i++) {
+    if (picked.has(i)) block.push(i)
+    else {
+      if (i < gap) start++
+      rest.push(i)
+    }
+  }
+  if (block.length !== picked.size) return null
+  const order = rest.slice(0,start).concat(block, rest.slice(start))
+  if (order.every((page,i) => page === i)) return null
+  return { order, start }
+}
+
+if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF, quickPages, pageMovePlan }

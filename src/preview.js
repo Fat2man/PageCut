@@ -37,11 +37,11 @@ async function loadRenderer() {
 
 // A session owns its PDF.js worker, pending renders and object references.
 // File replacement cancels the session even while modules or pages are loading.
-function createPreview(range, onToggle) {
+function createPreview(range, onToggle, order) {
   const grid = el('grid')
   const viewer = el('viewer')
   let loading, doc, observer, total, current, anchor
-  let ready, splitAction
+  let ready, splitAction, sorting
   let closed = false, invalid = false, selected = new Set()
   const jobs = new Map()
   const pending = new Set()
@@ -108,10 +108,12 @@ function createPreview(range, onToggle) {
     }
     selected = next
     if (doc) {
+      sorting?.update(!splitAction && !invalid, selected)
       const status = el('previewStatus')
       if (splitAction) status.textContent = splitAction.hint
       else if (!range) status.textContent = '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
       else if (invalid) status.textContent = '请先修正或清空页码，再点选页面。'
+      else if (sorting) status.textContent = '单击选页，Shift 连选，双击放大。拖动缩略图排序，或点击右下角手柄指定位置。'
       else status.textContent = '单击选页，按住 Shift 连选。双击或点击放大镜查看大图。'
     }
     el('pick').disabled = invalid
@@ -143,6 +145,16 @@ function createPreview(range, onToggle) {
       const tile = el('tile').content.firstElementChild.cloneNode(true)
       tile.dataset.index = index
       tile.querySelector('.number').textContent = index + 1
+      const original = order?.pages?.[index]?.index ?? index
+      if (original !== index) {
+        const label = document.createElement('span')
+        label.className = 'originalPage'
+        label.textContent = '原 ' + (original+1)
+        tile.querySelector('.thumb').append(label)
+      }
+      const handle = tile.querySelector('.pageGrip')
+      handle.title = '拖动排序或点击移动第 ' + (index+1) + ' 页'
+      handle.setAttribute('aria-label',handle.title)
       const thumb = tile.querySelector('.thumb')
       thumb.setAttribute('aria-label', '第 ' + (index + 1) + ' 页')
       thumb.setAttribute('aria-pressed', selected.has(index))
@@ -156,6 +168,7 @@ function createPreview(range, onToggle) {
       fragment.append(tile)
     }
     grid.replaceChildren(fragment)
+    if (order && total > 1) sorting = bindPageOrder(grid, total, order.move)
     let firstClick
     grid.onclick = event => {
       const tile = event.target.closest('.tile')
@@ -190,7 +203,22 @@ function createPreview(range, onToggle) {
     el('jump').hidden = el('preview').hidden
     grid.hidden = false
     sync(selected, invalid)
-    locate(selected.values().next().value ?? 0)
+    const navigation = order?.navigation
+    if (navigation) {
+      el('preview').style.minHeight = ''
+      grid.scrollTop = navigation.scroll
+      const tile = grid.children[navigation.index]
+      const box = grid.getBoundingClientRect()
+      const bounds = tile.getBoundingClientRect()
+      const scrollBy = box.top - navigation.top
+      if (box.height && window.scrollY === navigation.windowY) window.scrollBy(0,scrollBy)
+      if (bounds.top < box.top || bounds.bottom > box.bottom) {
+        grid.scrollTop += bounds.top - box.top - (box.height - bounds.height)/2
+        tile.scrollIntoView({ block:'nearest' })
+      }
+      el('pageNumber').value = navigation.index + 1
+      if (navigation.focus) tile.querySelector('.pageGrip').focus({preventScroll:true})
+    } else locate(selected.values().next().value ?? 0)
     observer = new IntersectionObserver(entries => {
       if (closed) return
       for (const { target, isIntersecting } of entries) {
@@ -207,6 +235,7 @@ function createPreview(range, onToggle) {
 
   async function open(bytes, count) {
     total = count
+    if (order?.navigation) el('preview').style.minHeight = order.navigation.height + 'px'
     el('pageNumber').max = count
     el('jump').hidden = grid.hidden = true
     el('previewStatus').textContent = '正在加载页面预览…'
@@ -229,6 +258,8 @@ function createPreview(range, onToggle) {
 
   function destroy() {
     closed = true
+    el('preview').style.minHeight = ''
+    sorting?.destroy()
     observer?.disconnect()
     pending.clear()
     for (const target of jobs.keys()) release(target)

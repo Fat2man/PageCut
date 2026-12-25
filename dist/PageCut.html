@@ -117,6 +117,30 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #editPages #whole{background:#106b58;color:white;margin-left:auto}
 #quick{margin:0 0 12px}
 #quick button{padding:5px 12px;background:#f2f7f5;border-color:transparent}
+#groupOption{display:flex;align-items:center;gap:6px;font:14px system-ui;color:#355c54;margin-left:auto}
+#groupMove{width:16px;height:16px;margin:0;accent-color:#106b58}
+#grid.sortable{user-select:none}
+#grid.sortable .thumb{cursor:grab}
+.pageGrip{display:none;position:absolute;bottom:0;right:0;width:32px;height:30px;padding:0;touch-action:none;cursor:grab}
+.sortable .pageGrip{display:flex}
+.pageGrip svg{stroke-width:3;pointer-events:none}
+.pageGrip:focus-visible{outline:2px solid #cf762b;outline-offset:-3px;border-radius:7px}
+.thumb[aria-pressed=true]~.pageGrip{color:white}
+.originalPage{position:absolute;left:6px;bottom:5px;font-size:11px;line-height:20px;font-weight:400}
+.tile.lifted{opacity:.4}
+.tile.insert-before::after,.tile.insert-after::after{content:'';position:absolute;width:4px;border-radius:4px;top:0;bottom:0;background:#e47536;pointer-events:none}
+.tile.insert-before::after{left:-8px}
+.tile.insert-after::after{right:-8px}
+.pageGhost{pointer-events:none;position:fixed;z-index:10;left:0;top:0;padding:5px;background:#106b58;border-radius:10px;box-shadow:0 8px 24px #173e3940;color:white;text-align:center;font-size:13px}
+.pageGhost canvas{display:block;max-height:96px;max-width:100%;margin:0 auto 4px;border-radius:6px}
+.pageGhost span{display:block;padding:0 6px}
+body.moving,body.moving *{cursor:grabbing!important}
+@media(max-width:620px){
+  #groupOption{margin-left:4px}
+  .originalPage{bottom:32px;background:#edf7f2;color:#106b58;border-radius:4px;padding:0 4px}
+  .tile.insert-before::after{left:-6px}
+  .tile.insert-after::after{right:-6px}
+}
 .homeActions{justify-content:center;margin-top:14px}
 #batchList{padding:0;max-height:34vh;overflow:auto;list-style:none;border-block:1px solid #dfe6e1}
 #batchList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,40%);gap:12px;padding:9px 4px;font-size:14px;overflow-wrap:anywhere}
@@ -316,6 +340,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <button data-choice="all">全选</button><button data-choice="odd">奇数页</button>
 <button data-choice="even">偶数页</button><button data-choice="invert">反选</button>
 <button data-choice="reverse" title="倒序排列已选页，未选择时倒序全选">倒序</button><button data-choice="clear">清空</button>
+<label id="groupOption" hidden><input type="checkbox" id="groupMove">成组移动已选页</label>
 </div>
 <div id="preview">
 <div id="previewStatus" role="status"></div>
@@ -344,6 +369,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <template id="tile">
 <div class="tile">
 <button class="thumb" aria-pressed="false"><span class="sheet">加载中…</span><span class="number"></span></button>
+<button class="pageGrip" type="button" aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.1M9 12h.1M9 19h.1M15 5h.1M15 12h.1M15 19h.1"/></svg></button>
 <button class="zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></button>
 </div>
 </template>
@@ -408,6 +434,13 @@ pre{white-space:pre-wrap;font-size:12px}
 <dialog id="packing" aria-labelledby="packText">
 <strong id="packText" role="status"></strong><progress id="packProgress"></progress><button id="cancelPack">取消打包</button>
 </dialog>
+<dialog id="moveDialog" aria-labelledby="moveTitle">
+<form id="moveForm">
+<div class="row"><strong id="moveTitle">移动页面</strong><button type="button" id="closeMove">取消</button></div>
+<div class="fields"><label>移动后的起始页码<input id="movePosition" type="number" min="1" required></label></div>
+<small id="moveHint"></small><button class="main">确认移动</button>
+</form>
+</dialog>
 <dialog id="viewer" aria-labelledby="viewerTitle">
 <div class="row"><strong id="viewerTitle"></strong><button id="closeViewer">关闭</button></div>
 <div id="large"></div>
@@ -417,6 +450,8 @@ pre{white-space:pre-wrap;font-size:12px}
 <div id="tips"><h2>如何提取页面？</h2>
 <ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
 点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
+<h2>如何调整页面顺序？</h2>
+在单份 PDF 的「提取页面」中拖动缩略图，按橙色插入线放下。触屏请拖右下角的六点手柄。选中多页后可勾选「成组移动已选页」。手柄获得焦点后可按 Alt + 左右方向键前后移动，或按 Alt + Home / End 移至首尾。排序后下载整份 PDF 可保留所有页面，下载选页仅导出勾选内容。
 <h2>如何拆分 PDF？</h2>
 选择一份 PDF 后切换到「拆分 PDF」。从原文件全部页面开始拆分，提取页码独立保留。自定义区间用分号分文件，如 1-3;4,6。可从清单单独下载，也可打包为 ZIP。
 <h2>如何合并 PDF？</h2>
@@ -1580,7 +1615,27 @@ function quickPages(total, current, choice) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF, quickPages }
+// gap 是移动前的插入缝，0 表示首页之前，total 表示末页之后。
+// 先扣除缝前被移走的页数，避免向后拖动时多移一页。多选按当前文档顺序移动。
+function pageMovePlan(total, moving, gap) {
+  const picked = new Set(moving)
+  const block = [], rest = []
+  let start = 0
+  if (!picked.size || !Number.isInteger(gap) || gap < 0 || gap > total) return null
+  for (let i = 0; i < total; i++) {
+    if (picked.has(i)) block.push(i)
+    else {
+      if (i < gap) start++
+      rest.push(i)
+    }
+  }
+  if (block.length !== picked.size) return null
+  const order = rest.slice(0,start).concat(block, rest.slice(start))
+  if (order.every((page,i) => page === i)) return null
+  return { order, start }
+}
+
+if (typeof module !== 'undefined') module.exports = { selection, extract, formatPages, togglePage, mergePlan, mergePDF, quickPages, pageMovePlan }
 
 </script>
 <script>
@@ -1714,11 +1769,11 @@ async function loadRenderer() {
 
 // A session owns its PDF.js worker, pending renders and object references.
 // File replacement cancels the session even while modules or pages are loading.
-function createPreview(range, onToggle) {
+function createPreview(range, onToggle, order) {
   const grid = el('grid')
   const viewer = el('viewer')
   let loading, doc, observer, total, current, anchor
-  let ready, splitAction
+  let ready, splitAction, sorting
   let closed = false, invalid = false, selected = new Set()
   const jobs = new Map()
   const pending = new Set()
@@ -1785,10 +1840,12 @@ function createPreview(range, onToggle) {
     }
     selected = next
     if (doc) {
+      sorting?.update(!splitAction && !invalid, selected)
       const status = el('previewStatus')
       if (splitAction) status.textContent = splitAction.hint
       else if (!range) status.textContent = '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
       else if (invalid) status.textContent = '请先修正或清空页码，再点选页面。'
+      else if (sorting) status.textContent = '单击选页，Shift 连选，双击放大。拖动缩略图排序，或点击右下角手柄指定位置。'
       else status.textContent = '单击选页，按住 Shift 连选。双击或点击放大镜查看大图。'
     }
     el('pick').disabled = invalid
@@ -1820,6 +1877,16 @@ function createPreview(range, onToggle) {
       const tile = el('tile').content.firstElementChild.cloneNode(true)
       tile.dataset.index = index
       tile.querySelector('.number').textContent = index + 1
+      const original = order?.pages?.[index]?.index ?? index
+      if (original !== index) {
+        const label = document.createElement('span')
+        label.className = 'originalPage'
+        label.textContent = '原 ' + (original+1)
+        tile.querySelector('.thumb').append(label)
+      }
+      const handle = tile.querySelector('.pageGrip')
+      handle.title = '拖动排序或点击移动第 ' + (index+1) + ' 页'
+      handle.setAttribute('aria-label',handle.title)
       const thumb = tile.querySelector('.thumb')
       thumb.setAttribute('aria-label', '第 ' + (index + 1) + ' 页')
       thumb.setAttribute('aria-pressed', selected.has(index))
@@ -1833,6 +1900,7 @@ function createPreview(range, onToggle) {
       fragment.append(tile)
     }
     grid.replaceChildren(fragment)
+    if (order && total > 1) sorting = bindPageOrder(grid, total, order.move)
     let firstClick
     grid.onclick = event => {
       const tile = event.target.closest('.tile')
@@ -1867,7 +1935,22 @@ function createPreview(range, onToggle) {
     el('jump').hidden = el('preview').hidden
     grid.hidden = false
     sync(selected, invalid)
-    locate(selected.values().next().value ?? 0)
+    const navigation = order?.navigation
+    if (navigation) {
+      el('preview').style.minHeight = ''
+      grid.scrollTop = navigation.scroll
+      const tile = grid.children[navigation.index]
+      const box = grid.getBoundingClientRect()
+      const bounds = tile.getBoundingClientRect()
+      const scrollBy = box.top - navigation.top
+      if (box.height && window.scrollY === navigation.windowY) window.scrollBy(0,scrollBy)
+      if (bounds.top < box.top || bounds.bottom > box.bottom) {
+        grid.scrollTop += bounds.top - box.top - (box.height - bounds.height)/2
+        tile.scrollIntoView({ block:'nearest' })
+      }
+      el('pageNumber').value = navigation.index + 1
+      if (navigation.focus) tile.querySelector('.pageGrip').focus({preventScroll:true})
+    } else locate(selected.values().next().value ?? 0)
     observer = new IntersectionObserver(entries => {
       if (closed) return
       for (const { target, isIntersecting } of entries) {
@@ -1884,6 +1967,7 @@ function createPreview(range, onToggle) {
 
   async function open(bytes, count) {
     total = count
+    if (order?.navigation) el('preview').style.minHeight = order.navigation.height + 'px'
     el('pageNumber').max = count
     el('jump').hidden = grid.hidden = true
     el('previewStatus').textContent = '正在加载页面预览…'
@@ -1906,6 +1990,8 @@ function createPreview(range, onToggle) {
 
   function destroy() {
     closed = true
+    el('preview').style.minHeight = ''
+    sorting?.destroy()
     observer?.disconnect()
     pending.clear()
     for (const target of jobs.keys()) release(target)
@@ -2023,13 +2109,21 @@ function markActive(entry) {
 
 // Keep just one PDF.js session alive. Its input and callback both belong to
 // the same entry, including when the user reorders files with identical names.
-function showEntry(entry) {
+function showEntry(entry, navigation) {
   preview?.destroy()
   markActive(entry)
   const input = merging() ? entry.row.querySelector('input') : el('range')
   preview = createPreview(input, value => {
     input.value = value
     editRange(entry, value, false)
+  }, merging() ? null : {
+    pages: entry.history.at(-1)?.pages,
+    navigation,
+    move: (moving, gap, origin, focus) => {
+      const plan = pageMovePlan(entry.total, moving, gap)
+      if (plan && active === entry && !entry.error && el('split').hidden)
+        editPages('move', { ...plan, origin, focus, count: moving.length })
+    }
   })
   // PDF.js transfers the buffer to its worker; pdf-lib retains its original copy.
   preview.open(entry.file && !entry.history.length ? entry.file.arrayBuffer() : entry.source.save(), entry.total)
@@ -2047,7 +2141,7 @@ function editRange(entry, value, typed = true) {
   }
 }
 
-function renderEntries(focus = active) {
+function renderEntries(focus = active, navigation) {
   const multi = merging()
   const switchingMode = el('form').hidden !== multi
   splitUI.reset()
@@ -2081,7 +2175,7 @@ function renderEntries(focus = active) {
   })
   updateSummary()
   if (switchingMode || active !== focus || !entries.includes(active))
-    showEntry(entries.includes(focus) ? focus : entries[0])
+    showEntry(entries.includes(focus) ? focus : entries[0], navigation)
   if (!multi && !busy) el('range').focus()
 }
 
@@ -2202,6 +2296,7 @@ el('file').onchange = async event => {
 }
 el('demo').onclick = () => addFiles([null])
 el('change').onclick = () => {
+  el('groupMove').checked = false
   splitUI.reset()
   preview?.destroy()
   preview = active = dragging = null
@@ -2316,7 +2411,7 @@ for (const id of ['help','license']) el(id).onclick = () => {
 el('close').onclick = () => el('info').close()
 
 // History stores page references and quarter-turns, never copies of whole PDF files.
-async function editPages(action) {
+async function editPages(action, move) {
   const entry = entries[0]
   if (busy || merging()) return
   const selected = new Set(entry.indices)
@@ -2325,13 +2420,30 @@ async function editPages(action) {
   const history = entry.history.slice()
   const previous = history.at(-1)?.pages ?? entry.original.getPageIndices().map(index => ({ index, angle: 0 }))
   let range = entry.range
+  let navigation
   if (action === 'undo') {
-    range = history.pop().range
+    const step = history.pop()
+    range = step.range
+    if (step.origin !== undefined) navigation = { index: step.origin }
+  } else if (action === 'move') {
+    // 先用移动前的位置取回原始页引用和已有旋转，再把选区映射到新页码。
+    const pages = move.order.map(index => previous[index])
+    history.push({pages, range, origin: move.origin})
+    range = formatPages(move.order.flatMap((index, i) => selected.has(index) ? [i] : []))
+    navigation = { index: move.start, focus: move.focus }
   } else {
     const pages = action === 'delete' ? previous.filter((_, i) => !selected.has(i))
       : previous.map((item, i) => selected.has(i) ? { index: item.index, angle: item.angle + action } : item)
     history.push({ pages, range })
     if (action === 'delete') range = ''
+  }
+  if (navigation) {
+    // 重载预览时临时保留面板高度，避免长文档在拖放后跳回页面顶部。
+    const grid = el('grid')
+    navigation.height = el('preview').offsetHeight
+    navigation.top = grid.getBoundingClientRect().top
+    navigation.windowY = window.scrollY
+    navigation.scroll = grid.scrollTop
   }
   lock(true)
   try {
@@ -2348,8 +2460,11 @@ async function editPages(action) {
     }
     Object.assign(entry, { source, total: source.getPageCount(), range, history })
     active = null
-    renderEntries(entry)
-    if (history.length) statusMessage('已更新页面。点击「下载整份 PDF」保存全部 ' + entry.total + ' 页。')
+    renderEntries(entry, navigation)
+    if (action === 'move') {
+      const target = move.count === 1 ? String(move.start+1) : (move.start+1) + '–' + (move.start+move.count)
+      statusMessage('已移至第 ' + target + ' 页。点击「下载整份 PDF」保存新页序。')
+    } else if (history.length) statusMessage('已更新页面。点击「下载整份 PDF」保存全部 ' + entry.total + ' 页。')
   } catch { statusMessage('编辑失败，已保留上次结果。', true) }
   finally { lock(false) }
 }
@@ -3292,6 +3407,211 @@ const batchUI = (() => {
     } catch { feedback('batchStatus','打包失败，请尝试减少文件数量。',true) }
   }
 })()
+
+</script>
+<script>
+// Only an editable single-document preview owns these events. Replacing the
+// document cancels the gesture, the scrolling frame and all attached listeners.
+function bindPageOrder(grid, total, move) {
+  const controller = new AbortController()
+  const signal = controller.signal
+  const group = el('groupMove')
+  const dialog = el('moveDialog')
+  let selected, enabled, drag, frame, suppressClick = false
+
+  function pagesAt(index) {
+    if (group.checked && !group.disabled && selected.has(index))
+      return [...selected].sort((a,b) => a-b)
+    return [index]
+  }
+
+  function update(available, selection) {
+    selected = selection
+    enabled = available
+    grid.classList.toggle('sortable', enabled)
+    group.disabled = !enabled || selected.size < 2 || selected.size === total
+    el('groupOption').hidden = group.disabled
+    if (!enabled) cancel()
+  }
+
+  function clearMarker() {
+    drag.marker?.classList.remove('insert-before','insert-after')
+    drag.marker = null
+    drag.gap = null
+  }
+
+  function cancel() {
+    if (!drag) return
+    const { pointerId, ghost, moving } = drag
+    clearMarker()
+    cancelAnimationFrame(frame)
+    for (const i of moving) grid.children[i]?.classList.remove('lifted')
+    ghost?.remove()
+    document.body.classList.remove('moving')
+    drag = null
+    if (grid.hasPointerCapture(pointerId)) grid.releasePointerCapture(pointerId)
+  }
+
+  function lift() {
+    const ghost = document.createElement('div')
+    ghost.className = 'pageGhost'
+    ghost.setAttribute('aria-hidden','true')
+    const source = grid.children[drag.origin].querySelector('canvas')
+    if (source) {
+      const image = document.createElement('canvas')
+      const scale = Math.min(90/source.width,96/source.height)
+      image.width = Math.max(1, source.width*scale)
+      image.height = Math.max(1, source.height*scale)
+      image.getContext('2d').drawImage(source,0,0,image.width,image.height)
+      ghost.append(image)
+    }
+    const label = document.createElement('span')
+    label.textContent = drag.moving.length === 1 ? '第 ' + (drag.origin+1) + ' 页' : drag.moving.length + ' 页'
+    ghost.append(label)
+    document.body.append(ghost)
+    document.body.classList.add('moving')
+    drag.ghost = ghost
+    for (const i of drag.moving) grid.children[i].classList.add('lifted')
+    suppressClick = true
+    grid.setPointerCapture(drag.pointerId)
+    frame = requestAnimationFrame(autoScroll)
+  }
+
+  // Hit-test the actual layout, including the gutters between rows and the
+  // trailing space of a partial last row. The marker is the insertion boundary.
+  function targetAt(x,y) {
+    const box = grid.getBoundingClientRect()
+    if (x < box.left || x >= box.right || y < box.top || y >= box.bottom) return null
+    const hit = (left,top) => document.elementFromPoint(left,top)?.closest('#grid .tile')
+    let tile = hit(x,y) || hit(x-12,y) || hit(x+12,y) || hit(x,y-10) || hit(x,y+10)
+    if (!tile) {
+      const last = grid.lastElementChild.getBoundingClientRect()
+      if (y >= last.top && (x >= last.right || y >= last.bottom)) tile = grid.lastElementChild
+      else if (x <= grid.firstElementChild.getBoundingClientRect().left) tile = hit(box.left+26,y)
+      if (!tile) return null
+    }
+    const index = Number(tile.dataset.index)
+    if (drag.moving.includes(index)) return null
+    const bounds = tile.getBoundingClientRect()
+    const offset = x - bounds.left - bounds.width/2
+    const after = Math.abs(offset) < 5 ? index > drag.origin : offset > 0
+    return { tile, after, gap: index + Number(after) }
+  }
+
+  function paintMarker() {
+    const target = targetAt(drag.x,drag.y)
+    if (target && target.gap === drag.gap) return
+    clearMarker()
+    if (!target) return
+    drag.gap = target.gap
+    drag.marker = target.tile
+    target.tile.classList.add(target.after ? 'insert-after' : 'insert-before')
+  }
+
+  function autoScroll() {
+    if (!drag?.ghost) return
+    const rect = grid.getBoundingClientRect()
+    const top = Math.max(0,rect.top), bottom = Math.min(innerHeight,rect.bottom)
+    const {x,y} = drag
+    if (x >= rect.left && x <= rect.right && y >= top && y <= bottom) {
+      const speed = Math.max(0, 42-(bottom-y)) - Math.max(0, 42-(y-top))
+      if (speed) {
+        const before = grid.scrollTop
+        grid.scrollTop += Math.sign(speed)*Math.ceil(Math.abs(speed)*.34)
+        if (before !== grid.scrollTop) paintMarker()
+      }
+    }
+    frame = requestAnimationFrame(autoScroll)
+  }
+
+  grid.addEventListener('pointerdown', event => {
+    suppressClick = false
+    if (!enabled || busy || !event.isPrimary || event.button !== 0 || drag) return
+    const tile = event.target.closest('.tile')
+    if (!tile || event.target.closest('.zoom')) return
+    // Leave native touch panning on the page itself. Only the handle captures touch.
+    if (event.pointerType !== 'mouse' && !event.target.closest('.pageGrip')) return
+    const origin = Number(tile.dataset.index)
+    drag = { origin, pointerId:event.pointerId, x:event.clientX, y:event.clientY, moving:pagesAt(origin) }
+  }, {signal})
+
+  window.addEventListener('pointermove', event => {
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const x = event.clientX, y = event.clientY
+    if (!drag.ghost) {
+      if (Math.hypot(x-drag.x,y-drag.y) < 6) return
+      lift()
+    }
+    drag.x = x
+    drag.y = y
+    drag.ghost.style.transform = 'translate(' + (x+14) + 'px,' + (y+12) + 'px)'
+    paintMarker()
+  }, {signal})
+
+  window.addEventListener('pointerup', event => {
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const { origin, moving, ghost } = drag
+    const target = ghost && targetAt(event.clientX,event.clientY)
+    cancel()
+    if (target) move(moving,target.gap,origin,false)
+  }, {signal})
+  window.addEventListener('pointercancel',cancel,{signal})
+  window.addEventListener('blur',cancel,{signal})
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape') cancel()
+  },{signal})
+  grid.addEventListener('lostpointercapture', event => {
+    if (drag?.pointerId === event.pointerId && event.target === grid) cancel()
+  },{signal})
+
+  grid.addEventListener('click',event => {
+    if (suppressClick && event.detail) {
+      event.stopImmediatePropagation()
+      return
+    }
+    const handle = event.target.closest('.pageGrip')
+    if (!handle || !enabled || busy) return
+    const origin = Number(handle.closest('.tile').dataset.index)
+    const moving = pagesAt(origin)
+    const input = el('movePosition')
+    const max = total-moving.length+1
+    input.max = max
+    input.value = Math.min(origin+1,max)
+    el('moveHint').textContent = '移动 ' + moving.length + ' 页，可输入 1 至 ' + max + '。'
+    el('moveForm').onsubmit = e => {
+      e.preventDefault()
+      // Convert a position in the remaining list to a gap in the original list.
+      let gap = input.valueAsNumber-1
+      for (const i of moving) if (i <= gap) gap++
+      dialog.close()
+      move(moving,gap,origin,true)
+    }
+    dialog.showModal()
+    input.select()
+  },{capture:true, signal})
+  el('closeMove').addEventListener('click', () => dialog.close(),{signal})
+
+  grid.addEventListener('keydown', event => {
+    if (!enabled || busy || !event.altKey || !event.target.closest('.pageGrip')) return
+    const origin = Number(event.target.closest('.tile').dataset.index)
+    const moving = pagesAt(origin)
+    const gap = {ArrowLeft:moving[0]-1, ArrowRight:moving.at(-1)+2, Home:0, End:total}[event.key]
+    if (gap === undefined) return
+    event.preventDefault()
+    move(moving,gap,origin,true)
+  }, {signal})
+
+  return {
+    update,
+    destroy() {
+      cancel()
+      controller.abort()
+      el('moveForm').onsubmit = null
+      grid.classList.remove('sortable')
+      el('groupOption').hidden = true
+    }
+  }
+}
 
 </script>
 </html>
