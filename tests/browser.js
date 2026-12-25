@@ -190,3 +190,103 @@ test('断网合并、多文件排序、独立页码、成品预览及回到提�
   assert.equal(await first.locator('input').inputValue(), '1-9')
   assert.deepEqual(errors, [])
 })
+
+test('断网拆分、ZIP 文件逐页核验、书签定位和原提取选区保留', async t => {
+  const { unzipSync } = require('fflate')
+  const { PDFName, PDFString } = require('pdf-lib')
+  const browser = await chromium.launch({ channel: process.env.PAGECUT_BROWSER || 'chrome' })
+  t.after(() => browser.close())
+  const page = await browser.newPage({ offline: true })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('request', req => {
+    if (/^https?:/.test(req.url())) errors.push(req.url())
+  })
+  page.setDefaultTimeout(10000)
+  await page.goto(url)
+  await page.setInputFiles('#file', await fixture())
+  await page.fill('#range', '9, 2-3')
+  await page.click('#splitTab')
+  const rows = page.locator('#parts li')
+  assert.equal(await rows.count(), 9)
+  await page.selectOption('#splitMode', 'fixed')
+  await page.fill('#splitArg', '4')
+  assert.equal(await rows.count(), 3)
+  assert.deepEqual(await downloaded(page, '#parts li:last-child button:last-child'), [409])
+  await page.selectOption('#splitMode', 'equal')
+  await page.fill('#splitArg', '2')
+  assert.deepEqual(await downloaded(page, '#parts li:first-child button:last-child'), [401,402,403,404,405])
+  await page.selectOption('#splitMode', 'cuts')
+  await page.click(thumb(6))
+  await page.click(thumb(2))
+  assert.equal(await page.inputValue('#splitArg'), '2, 6')
+  assert.equal(await rows.count(), 3)
+  await page.click(thumb(6))
+  assert.equal(await page.inputValue('#splitArg'), '2')
+  await page.selectOption('#splitMode', 'custom')
+  await page.fill('#splitArg', '2;10')
+  assert.ok(await page.isDisabled('#splitSave'))
+  await page.fill('#splitArg', '5,1-2；1,9')
+  await page.fill('#prefix', '合同')
+  await page.selectOption('#naming', 'pages')
+  await rows.last().locator('button').first().click()
+  assert.equal(await page.getAttribute(thumb(9), 'aria-pressed'), 'true')
+  await page.click(thumb(9))
+  assert.ok(await page.isHidden('#pick'))
+  await page.keyboard.press('Escape')
+
+  async function archive() {
+    const ready = page.waitForEvent('download')
+    await page.click('#splitSave')
+    const download = await ready
+    assert.match(download.suggestedFilename(), /_拆分\.zip$/)
+    const files = unzipSync(require('node:fs').readFileSync(await download.path()))
+    const results = {}
+    for (const [name, bytes] of Object.entries(files)) {
+      const doc = await PDFDocument.load(bytes)
+      results[name] = doc.getPages().map(p => p.getWidth())
+    }
+    return results
+  }
+  assert.deepEqual(await archive(), {
+    '合同_001_5_1-2.pdf': [405,401,402],
+    '合同_002_1_9.pdf': [401,409]
+  })
+  await page.selectOption('#splitMode', 'bookmarks')
+  await page.getByText(/未找到可定位/).waitFor()
+  assert.ok(await page.isDisabled('#splitSave'))
+  await page.click('#extractTab')
+  assert.equal(await page.inputValue('#range'), '9, 2-3')
+  assert.deepEqual(await downloaded(page), [409,402,403])
+  await page.click('#change')
+
+  // Real PDF outline with two destinations, including a page before the first chapter.
+  const file = await fixture('报告.pdf')
+  const doc = await PDFDocument.load(file.buffer)
+  const ctx = doc.context
+  const root = ctx.nextRef(), first = ctx.nextRef(), last = ctx.nextRef()
+  ctx.assign(root, ctx.obj({ Type:'Outlines', First:first, Last:last, Count:2 }))
+  ctx.assign(first, ctx.obj({ Title:PDFString.of('Alpha'), Parent:root, Next:last, Dest:[doc.getPage(1).ref,'Fit'] }))
+  ctx.assign(last, ctx.obj({ Title:PDFString.of('Beta'), Parent:root, Prev:first, Dest:[doc.getPage(5).ref,'Fit'] }))
+  doc.catalog.set(PDFName.of('Outlines'), root)
+  file.buffer = Buffer.from(await doc.save())
+  await page.setInputFiles('#file', file)
+  await page.click('#splitTab')
+  await page.selectOption('#splitMode', 'bookmarks')
+  await page.getByText('报告_003_Beta.pdf').waitFor()
+  assert.deepEqual(await archive(), {
+    '报告_001_前置页.pdf': [401],
+    '报告_002_Alpha.pdf': [402,403,404,405],
+    '报告_003_Beta.pdf': [406,407,408,409]
+  })
+  await page.setViewportSize({ width:390, height:844 })
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+  await page.click('#change')
+  await page.click('#demo')
+  await page.click('#splitTab')
+  await page.click('#splitSave')
+  await page.click('#cancelPack')
+  await page.getByText(/已取消打包/).waitFor()
+  assert.ok(await page.isEnabled('#splitSave'))
+  assert.deepEqual(errors, [])
+})

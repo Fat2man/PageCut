@@ -8,14 +8,20 @@
 </p>
 <p align="center">
   <a href="https://fat2man.github.io/PageCut/"><strong>在线体验</strong></a>
-  · <a href="https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html"><strong>下载离线版</strong></a>
+  · <a href="https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html"><strong>下载离线版</strong></a>
   · <a href="https://github.com/Fat2man/PageCut/releases">版本记录</a>
   · <a href="#使用">使用说明</a>
   · <a href="https://github.com/Fat2man/PageCut/issues">反馈问题</a>
   · <a href="LICENSE">MIT 许可</a>
 </p>
 
-PageCut 是一款免费开源的中文 PDF 页面提取与合并工具。输入页码或点击缩略图，可以从一份 PDF 中提取页面，也可以把多份 PDF 的指定页面合并成新文件。在线版和离线版都无需安装或注册，PDF 只在浏览器本地处理，不会上传。
+PageCut 是一款免费开源的中文 PDF 工具。在线版和离线版都无需安装或注册，PDF 只在浏览器本地处理，不会上传。
+
+| 想做什么 | 如何开始 | 下载结果 |
+| --- | --- | --- |
+| [提取页面](#提取页面) | 打开一份 PDF，输入页码或点选缩略图 | 一份包含所选页面的 PDF |
+| [拆分 PDF](#拆分-pdf) | 打开一份 PDF，点击「拆分 PDF」，选择拆分方式 | 单独下载各份 PDF，或打包为 ZIP |
+| [合并 PDF](#合并-pdf) | 一次选择多份 PDF，分别选页并调整顺序 | 一份按指定顺序合并的 PDF |
 
 ## 界面预览
 
@@ -28,7 +34,7 @@ PageCut 是一款免费开源的中文 PDF 页面提取与合并工具。输入�
 使用桌面版 Chrome、Edge 或 Firefox，任选一种方式打开 PageCut。
 
 - **在线使用** · [打开 PageCut](https://fat2man.github.io/PageCut/)，联网加载页面后即可断网处理文件。
-- **离线使用** · [下载 PageCut.html](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html)，保存后双击打开，无需联网。如果下载的是项目压缩包，请先解压，再打开 [dist/PageCut.html](dist/PageCut.html)。
+- **离线使用** · [下载主分支的 PageCut.html](https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html)，保存后双击打开，无需联网。如果浏览器显示 HTML 源码，请另存为 `PageCut.html`。也可从 [Releases 下载最新正式版](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html)。
 
 ### 提取页面
 
@@ -42,6 +48,27 @@ PageCut 是一款免费开源的中文 PDF 页面提取与合并工具。输入�
 - 在「跳至」中输入页码并点击「定位」可滚动到对应页面，不改变选择。点击「页面预览」可收起或展开网格。
 - 双击缩略图或点击右上角的放大镜查看大图。可用左右方向键翻页，在大图中选择或取消当前页，按 Esc 关闭。
 - 页码输入无效时先修正或清空，再继续点选。浏览器不支持预览或文件无法渲染时，仍可使用页码框导出。
+
+### 拆分 PDF
+
+选择一份文件或打开示例，点击「拆分 PDF」。拆分以原文件页码为准，切回「提取页面」时保留原有选页。
+
+**试用示例**　打开内置的 200 页示例，选择「自定义区间」，输入 `1-5;6-24;25-88;89-200`，将文件名前缀改为 `年度报告`。点击「打包下载 ZIP」后，解压 `年度报告_拆分.zip` 即可得到 4 份 PDF，分别包含 5、19、64 和 112 页。
+
+| 方式 | 示例 |
+| --- | --- |
+| 逐页拆分 | 每页生成一份 PDF |
+| 固定页数 | 10 页每 4 页一份，得到 4、4、2 页 |
+| 平均拆分 | 10 页拆成 3 份，得到 4、3、3 页 |
+| 自定义区间 | `1-5;6-12;1,13-20` 生成 3 份，第三份含第 1 页和第 13 至 20 页 |
+| 指定切分位置 | 输入 `3,6` 或点击缩略图，在第 3、6 页后切分，再次点击可取消 |
+| 按一级书签 | 按可定位的一级书签起始页分章。首个书签之前的页面单独保留 |
+
+自定义区间支持中英文分号分文件、逗号拼页。每份按输入顺序去重，同一页可出现在不同文件中。未列出的页面不导出。
+
+在清单中点击文件名可定位原页。支持自定义文件名前缀、附加页码或书签名。点击每行「下载」保存单份 PDF，或点击「打包下载 ZIP」一次保存全部文件。打包期间可取消，设置会保留。大量扫描页会占用较多浏览器内存，可分批或逐份下载。
+
+[![拆分清单与原页预览](docs/split.png)](docs/split.png)
 
 ### 合并 PDF
 
@@ -87,25 +114,28 @@ PageCut/
 ├── docs/
 │   ├── preview.png          # 首页截图
 │   ├── selection.png        # 选页界面截图
+│   ├── split.png            # 拆分界面截图
 │   └── merge.png            # 合并界面截图
 ├── dist/
 │   └── PageCut.html         # 可独立使用的单文件成品
 ├── src/                     # 项目源代码
 │   ├── core.js              # PDF 核心处理逻辑
 │   ├── preview.js           # 离线资源加载、缩略图和大图预览
+│   ├── split.js             # 拆分计划、书签解析与命名
+│   ├── split-ui.js          # 拆分清单、单份下载与 ZIP 打包
 │   ├── ui.js                # 用户交互
 │   ├── logo.svg             # README 和应用共用的标志
 │   └── index.template.html  # 页面模板
 ├── scripts/                 # 构建脚本
 │   └── build.js
 └── tests/                   # 自动化测试
-    ├── test.js              # 页码、提取和合并测试
+    ├── test.js              # 页码、提取、拆分和合并测试
     └── browser.js           # 离线浏览器测试
 ```
 
 ## 开发
 
-项目使用原生 HTML、CSS 和 JavaScript，pdf-lib 负责提取与合并，PDF.js 负责预览。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
+项目使用原生 HTML、CSS 和 JavaScript，pdf-lib 负责生成 PDF，PDF.js 负责预览和书签解析，fflate 负责本地 ZIP 打包。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
 
 首次开发或 `package-lock.json` 变化后，按锁文件安装依赖。首次安装通常需要联网。
 
@@ -121,15 +151,15 @@ npm run build
 npm run test:browser
 ```
 
-- `npm test` 运行 [tests/test.js](tests/test.js)，验证页码规则、200 页文档提取、顺序合并、空白页和正反面交叉合并。测试不会更新 HTML，也不覆盖浏览器交互。
-- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、PDF.js、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
-- `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML，验证预览、选页和导出。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
+- `npm test` 运行 [tests/test.js](tests/test.js)，验证页码规则、拆分与命名、200 页文档提取、顺序合并、空白页和正反面交叉合并。测试不会更新 HTML，也不覆盖浏览器交互。
+- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、PDF.js、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
+- `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML，验证预览、选页、合并、书签拆分、取消打包，并解压下载的 ZIP 核验文件名和页序。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
 
 预览资源、标准字体、字符映射和图像解码器按文件压缩嵌入，运行时按需解压。构建会将 PDF.js Worker 适配为经典 Worker，以支持直接打开本地 HTML。升级 PDF.js 后需重新验证断网预览与 Worker 释放。缩略图最多并发渲染两页，离开可视区域和预加载范围后释放画布。
 
 ### 在线部署
 
-将更新后的 `dist/PageCut.html` 或 [部署工作流](.github/workflows/pages.yml) 推送到 `main` 后，GitHub Actions 会把成品作为站点的 `index.html` 发布到 GitHub Pages。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。离线下载链接始终指向最新正式版。
+将更新后的 `dist/PageCut.html` 或 [部署工作流](.github/workflows/pages.yml) 推送到 `main` 后，GitHub Actions 会把成品作为站点的 `index.html` 发布到 GitHub Pages。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。页首的离线下载链接指向主分支成品，正式版附件随 GitHub Release 单独更新。
 
 ### 手动验收
 
@@ -137,6 +167,8 @@ npm run test:browser
 2. 下载并打开生成的 PDF，确认共 31 页，首页显示 `Page 50`，末页显示 `Page 80`。
 3. 输入 `80-50`，确认出现错误提示且无法下载。改为 `9, 2-4，3`，确认提示消失，下载结果依次为第 9、2、3、4 页。
 4. 点击「更换文件」，选择另一份未加密 PDF，确认文件名和总页数已更新，页码框为空，输入有效页码后可下载。
+5. 按[拆分示例](#拆分-pdf)下载 ZIP，确认解压后的第二份从第 6 页开始，第 24 页结束。
+6. 将这 4 份文件重新拖入 PageCut，点击「按文件名排序」，再点击「合并下载」。确认输出共 200 页，第 5、6 页衔接正确。
 
 ## 许可
 

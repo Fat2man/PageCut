@@ -3,7 +3,7 @@ const path = require('node:path')
 const { gzipSync } = require('node:zlib')
 const root = path.join(__dirname, '..')
 const read = file => fs.readFileSync(path.join(root, file), 'utf8')
-const notices = ['pdf-lib','pako','tslib','@pdf-lib/upng','@pdf-lib/standard-fonts','pdfjs-dist']
+const notices = ['pdf-lib','pako','tslib','@pdf-lib/upng','@pdf-lib/standard-fonts','pdfjs-dist','fflate']
   .map(name => {
     const dir = path.join(root, 'node_modules', name)
     const file = fs.readdirSync(dir).find(f => /^license/i.test(f))
@@ -32,7 +32,8 @@ for (const folder of ['build','cmaps','standard_fonts','wasm']) {
     }
   }
 }
-const scripts = ['node_modules/pdf-lib/dist/pdf-lib.min.js','src/core.js','src/preview.js','src/ui.js']
+const scripts = ['node_modules/pdf-lib/dist/pdf-lib.min.js','node_modules/fflate/umd/index.js',
+  'src/core.js','src/split.js','src/preview.js','src/ui.js','src/split-ui.js']
   .map(file => '<script>\n' + read(file).replace(/<\/script/gi, '<\\/script') + '\n</script>').join('\n')
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true })
 fs.writeFileSync(path.join(root, 'dist/PageCut.html'), read('src/index.template.html')

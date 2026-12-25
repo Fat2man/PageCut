@@ -2,6 +2,39 @@ const test = require('node:test')
 const assert = require('node:assert/strict')
 global.PDFLib = require('pdf-lib')
 const {selection, extract, formatPages, togglePage, mergePlan, mergePDF} = require('../src/core')
+const {splitPlan, chapterStarts, partName} = require('../src/split')
+
+test('逐页、固定页数和均分覆盖全部页面，余数分配正确', () => {
+  const groups = (mode, value) => splitPlan(10, mode, value).map(p => formatPages(p.indices))
+  assert.equal(groups('each').length, 10)
+  assert.deepEqual(groups('fixed', '4'), ['1-4','5-8','9-10'])
+  assert.deepEqual(groups('fixed', '11'), ['1-10'])
+  assert.deepEqual(groups('equal', '3'), ['1-4','5-7','8-10'])
+  for (const value of ['', '0', '-1', '1.2', '11']) assert.throws(() => groups('equal', value))
+})
+
+test('自定义区间保留各份独立顺序，切分点去重且按页序排列', () => {
+  assert.deepEqual(splitPlan(8,'custom','5,1-2，5；1,8').map(p => p.indices), [[4,0,1],[0,7]])
+  assert.deepEqual(splitPlan(8,'cuts','6,2，2').map(p => p.indices), [[0,1],[2,3,4,5],[6,7]])
+  for (const value of ['0','8','1,','1-4']) assert.throws(() => splitPlan(8,'cuts',value))
+  assert.throws(() => splitPlan(8,'custom','1-2;'), /第 2 份/)
+  assert.throws(() => splitPlan(8,'custom','9'), /第 1 份/)
+})
+
+test('一级书签按物理页排序，忽略坏目标和重复页，保留前置页', async () => {
+  const chapters = await chapterStarts({
+    numPages: 8,
+    getOutline: async () => [{title:'乙',dest:[5]},{title:'甲',dest:'a'},{title:'重',dest:[5]},{dest:'bad'}],
+    getDestination: async name => name === 'a' ? [{num:10,gen:0}] : null,
+    getPageIndex: async () => 2
+  })
+  const parts = splitPlan(8,'bookmarks','',chapters)
+  assert.deepEqual(parts.map(p => [p.title, formatPages(p.indices)]), [['前置页','1-2'],['甲','3-5'],['乙','6-8']])
+  assert.throws(() => splitPlan(1,'bookmarks','',[]), /书签/)
+  assert.equal(partName('合同', parts[1], 1, 'pages'), '合同_002_3-5.pdf')
+  assert.equal(partName('../合同', {title:'../甲:乙'}, 0, 'title'), '_合同_001__甲_乙.pdf')
+  assert.ok(Buffer.byteLength(partName('报告'.repeat(30), {title:'章节'.repeat(80)}, 1, 'title')) < 255)
+})
 test('200 页中提取 50-80，逐页检查原始宽度', async () => {
   const doc = await PDFLib.PDFDocument.create()
   for (let i = 1; i <= 200; i++) doc.addPage([300+i,600])

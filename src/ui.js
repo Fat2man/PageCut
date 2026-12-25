@@ -106,6 +106,8 @@ function editRange(entry, value, typed = true) {
 function renderEntries(focus = active) {
   const multi = merging()
   const switchingMode = el('form').hidden !== multi
+  splitUI.reset()
+  el('tasks').hidden = multi
   el('start').hidden = true
   el('edit').hidden = false
   document.querySelector('main').classList.add('editing')
@@ -242,11 +244,12 @@ el('file').onchange = event => {
 }
 el('demo').onclick = () => addFiles([null])
 el('change').onclick = () => {
+  splitUI.reset()
   preview?.destroy()
   preview = active = dragging = null
   entries.length = 0
   el('files').replaceChildren()
-  el('title').textContent = '提取与合并 PDF'
+  el('title').textContent = '提取、拆分与合并 PDF'
   document.querySelector('main').classList.remove('editing')
   el('edit').hidden = true
   el('start').hidden = false
@@ -285,16 +288,21 @@ el('mode').onchange = () => {
   if (!active) showEntry(entries[0])
 }
 
-function download(bytes) {
+function saveBlob(blob, name) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([bytes], {type:'application/pdf'}))
-  const suffix = entries[0].range.trim().replace(/\s/g,'').replace(/[,，]/g,'_')
-  link.download = merging() ? 'PageCut-合并.pdf' : entries[0].name.replace(/\.pdf$/i,'').slice(0,60) + '_' +
-    (suffix.length < 40 ? suffix : 'selected') + '.pdf'
+  link.href = URL.createObjectURL(blob)
+  link.download = name
   document.body.append(link)
   link.click()
   link.remove()
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+}
+
+function download(bytes) {
+  const suffix = entries[0].range.trim().replace(/\s/g,'').replace(/[,，]/g,'_')
+  const name = merging() ? 'PageCut-合并.pdf' : entries[0].name.replace(/\.pdf$/i,'').slice(0,60) + '_' +
+    (suffix.length < 40 ? suffix : 'selected') + '.pdf'
+  saveBlob(new Blob([bytes], {type:'application/pdf'}), name)
 }
 
 async function generate(inspect) {

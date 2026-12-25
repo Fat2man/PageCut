@@ -41,6 +41,7 @@ function createPreview(range, onToggle) {
   const grid = el('grid')
   const viewer = el('viewer')
   let loading, doc, observer, total, current, anchor
+  let ready, splitAction
   let closed = false, invalid = false, selected = new Set()
   const jobs = new Map()
   const pending = new Set()
@@ -106,11 +107,13 @@ function createPreview(range, onToggle) {
         grid.children[i]?.querySelector('.thumb').setAttribute('aria-pressed', next.has(i))
     }
     selected = next
-    if (doc) el('previewStatus').textContent = !range
-      ? '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
-      : invalid
-      ? '请先修正或清空页码，再点选页面。'
-      : '单击选页，按住 Shift 连选。双击或点击放大镜查看大图。'
+    if (doc) {
+      const status = el('previewStatus')
+      if (splitAction) status.textContent = splitAction.hint
+      else if (!range) status.textContent = '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
+      else if (invalid) status.textContent = '请先修正或清空页码，再点选页面。'
+      else status.textContent = '单击选页，按住 Shift 连选。双击或点击放大镜查看大图。'
+    }
     el('pick').disabled = invalid
     el('pick').textContent = selected.has(current) ? '取消选择' : '选择此页'
   }
@@ -127,7 +130,7 @@ function createPreview(range, onToggle) {
     el('viewerTitle').textContent = '第 ' + (index + 1) + ' 页 / 共 ' + total + ' 页'
     el('prev').disabled = !index
     el('next').disabled = index === total - 1
-    el('pick').hidden = !range
+    el('pick').hidden = !range || Boolean(splitAction)
     el('pick').textContent = selected.has(index) ? '取消选择' : '选择此页'
     if (!viewer.open) viewer.showModal()
     release(el('large'))
@@ -159,6 +162,7 @@ function createPreview(range, onToggle) {
       if (!tile) return
       const index = Number(tile.dataset.index)
       if (!range || event.target.closest('.zoom')) return show(index)
+      if (splitAction) return splitAction.cut ? splitAction.cut(index + 1) : show(index)
       if (!event.target.closest('.thumb')) return
       // Restore the exact input before opening a double-clicked page. Toggling
       // twice would move a previously selected page to the end of the export.
@@ -236,5 +240,15 @@ function createPreview(range, onToggle) {
     doc = loading = null
   }
 
-  return { open, sync, destroy, resetAnchor() { anchor = null } }
+  return {
+    open(bytes, count) { ready = open(bytes, count) },
+    sync, destroy, locate,
+    resetAnchor() { anchor = null },
+    setSplit(action) { splitAction = action },
+    async chapters() {
+      await ready
+      if (!doc || closed) throw Error('无法读取书签，请选择其他拆分方式。')
+      return chapterStarts(doc)
+    }
+  }
 }
