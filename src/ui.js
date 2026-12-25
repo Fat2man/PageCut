@@ -241,11 +241,25 @@ async function addFiles(files) {
   if (added.length && !merging()) el('range').focus()
 }
 
-el('drop').onclick = el('add').onclick = () => { if (!busy) el('file').click() }
-el('file').onchange = event => {
+let requestedTool
+function choosePDF(tool) {
+  if (busy) return
+  requestedTool = tool
+  el('file').multiple = !tool || tool === 'batchButton'
+  el('file').click()
+}
+el('drop').onclick = el('add').onclick = () => choosePDF()
+for (const button of document.querySelectorAll('[data-open]'))
+  button.onclick = () => choosePDF(button.dataset.open)
+el('file').oncancel = () => { requestedTool = null; el('file').multiple = true }
+el('file').onchange = async event => {
   const files = Array.from(event.target.files)
+  const tool = requestedTool
+  requestedTool = null
   event.target.value = ''
-  addFiles(files)
+  event.target.multiple = true
+  await addFiles(files)
+  if (entries.length && tool) el(tool).click()
 }
 el('demo').onclick = () => addFiles([null])
 el('change').onclick = () => {
@@ -254,7 +268,7 @@ el('change').onclick = () => {
   preview = active = dragging = null
   entries.length = 0
   el('files').replaceChildren()
-  el('title').textContent = '提取、拆分与合并 PDF'
+  el('title').textContent = '本地 PDF 工具箱'
   document.querySelector('main').classList.remove('editing')
   el('edit').hidden = true
   el('start').hidden = false

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
-<title>PageCut · PDF 提取、拆分与合并</title>
+<title>PageCut · 本地 PDF 工具箱</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f8f9f6;color:#183633;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
@@ -118,6 +118,14 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #quick{margin:0 0 12px}
 #quick button{padding:5px 12px;background:#f2f7f5;border-color:transparent}
 .homeActions{justify-content:center;margin-top:14px}
+#batchList{padding:0;max-height:34vh;overflow:auto;list-style:none;border-block:1px solid #dfe6e1}
+#batchList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,40%);gap:12px;padding:9px 4px;font-size:14px;overflow-wrap:anywhere}
+#batchList li+li{border-top:1px solid #edf2f0}
+#batchList li span:last-child{text-align:right;color:#106b58}
+#batchList li.failed span:last-child{color:#ad372d}
+#batchProgress{width:100%;accent-color:#106b58}
+#batchButton{background:#e5f4ee;color:#106b58;border-radius:8px;font-weight:600}
+@media(max-width:640px){#fileHeader .actions{flex-shrink:1}}
 .homeActions #demo{margin:0}
 .panel{text-align:left;padding:20px;margin-top:20px}
 .panel .row{flex-wrap:wrap}
@@ -206,8 +214,8 @@ pre{white-space:pre-wrap;font-size:12px}
 </svg>PageCut</div>
 <button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button></header>
 <main>
-<h1 id="title">提取、拆分与合并 PDF</h1>
-<p>选择一份 PDF 提取或拆分页面，选择多份 PDF 进行合并</p>
+<h1 id="title">本地 PDF 工具箱</h1>
+<p>提取、拆分、合并和编辑 PDF，文件始终留在本机</p>
 <input hidden type="file" multiple accept=".pdf,application/pdf" id="file">
 <section id="start">
 <div id="drop">
@@ -223,10 +231,15 @@ pre{white-space:pre-wrap;font-size:12px}
 <path d="M26 33v14m-7-7h14m119 37v10m-5-5h10" stroke="#429b82" stroke-width="3"/>
 </svg>
 <h2>拖放 PDF 文件到这里</h2>
-<small>支持多选，添加多个文件后可调整合并顺序</small>
+<small>一份文件可选页编辑，多份文件可合并或批量处理</small>
 <button class="main" id="choose"><svg viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h5l3 3h7q2 0 2 2v10q0 1-2 1H5q-2 0-2-1M3 10h19"/></svg>选择 PDF 文件</button>
 </div>
-<div class="bar homeActions"><button id="imageChoose">图片转 PDF</button><button id="demo">试用 200 页示例文件 →</button></div>
+<div class="bar homeActions">
+<button id="imageChoose">图片转 PDF</button><button data-open="toImages">PDF 转图片</button>
+<button data-open="toStamp">添加水印</button><button data-open="splitTab">拆分 PDF</button>
+<button data-open="batchButton">批量处理</button>
+</div>
+<button id="demo">试用 200 页示例文件 →</button>
 </section>
 <input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden>
 <section id="pictures" class="panel" hidden>
@@ -244,7 +257,7 @@ pre{white-space:pre-wrap;font-size:12px}
 </section>
 <section hidden id="edit">
 <div class="row" id="fileHeader"><div><strong id="name"></strong><small id="count"></small></div>
-<div class="actions"><button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加 PDF</button><button id="change">更换文件</button></div></div>
+<div class="actions"><button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加 PDF</button><button id="batchButton">批量处理</button><button id="change">更换文件</button></div></div>
 <div id="issues" role="alert"></div>
 <div id="merge" hidden>
 <div class="row" id="mergeBar"><small>拖动序号调整顺序。每份文件可单独输入页码，如 1, 3-5。</small>
@@ -370,6 +383,27 @@ pre{white-space:pre-wrap;font-size:12px}
 </div>
 <small id="stampHint"></small><div class="feedback" id="stampStatus" role="status"></div>
 <div class="bar"><button id="stampSave" class="main">下载带水印的 PDF</button></div>
+</dialog>
+<dialog id="batch" class="toolDialog" aria-labelledby="batchHeading">
+<div class="row"><h2 id="batchHeading">批量处理</h2><button id="closeBatch">关闭</button></div>
+<div class="fields" id="batchFields">
+<label>处理任务<select id="batchAction">
+<option value="extract">提取页面</option><option value="split">固定页数拆分</option>
+<option value="watermark">添加文字水印</option><option value="images">转图片</option>
+<option value="compress">无损压缩尝试</option><option value="rename">批量重命名</option>
+</select></label>
+<label id="batchScope">应用范围<select id="batchRule"><option value="last">最后一页</option><option value="first">第一页</option><option value="all">全部页</option><option value="odd">奇数页</option><option value="even">偶数页</option><option value="current">各文件所选页</option><option value="range">指定页码</option></select></label>
+<label id="batchRangeLabel" hidden>统一页码<input id="batchRange" placeholder="如 1,3-5"></label>
+<label id="batchSizeLabel" hidden>每份页数<input type="number" id="batchSize" min="1" value="1"></label>
+<label id="batchTextLabel" hidden>平铺水印文字<input id="batchText" maxlength="100" value="仅供内部使用"></label>
+<label id="batchFormatLabel" hidden>图片格式<select id="batchFormat"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></label>
+<label>统一前缀（可选）<input id="batchPrefix" maxlength="48" placeholder="默认保留原名"></label>
+</div>
+<small id="batchHint"></small>
+<ol id="batchList"></ol>
+<progress id="batchProgress" value="0"></progress><div id="batchStatus" role="status" class="feedback"></div>
+<div class="bar"><button id="batchReport" disabled>结果报告</button><button id="retryBatch" hidden>重试失败项</button><button id="stopBatch" hidden>停止处理</button><button id="runBatch">开始处理</button><button id="batchSave" class="main" disabled>下载 ZIP</button></div>
+<small>结果仅在当前窗口中保留，关闭前请下载。重试只重新处理失败的文件。</small>
 </dialog>
 <dialog id="packing" aria-labelledby="packText">
 <strong id="packText" role="status"></strong><progress id="packProgress"></progress><button id="cancelPack">取消打包</button>
@@ -2146,11 +2180,25 @@ async function addFiles(files) {
   if (added.length && !merging()) el('range').focus()
 }
 
-el('drop').onclick = el('add').onclick = () => { if (!busy) el('file').click() }
-el('file').onchange = event => {
+let requestedTool
+function choosePDF(tool) {
+  if (busy) return
+  requestedTool = tool
+  el('file').multiple = !tool || tool === 'batchButton'
+  el('file').click()
+}
+el('drop').onclick = el('add').onclick = () => choosePDF()
+for (const button of document.querySelectorAll('[data-open]'))
+  button.onclick = () => choosePDF(button.dataset.open)
+el('file').oncancel = () => { requestedTool = null; el('file').multiple = true }
+el('file').onchange = async event => {
   const files = Array.from(event.target.files)
+  const tool = requestedTool
+  requestedTool = null
   event.target.value = ''
-  addFiles(files)
+  event.target.multiple = true
+  await addFiles(files)
+  if (entries.length && tool) el(tool).click()
 }
 el('demo').onclick = () => addFiles([null])
 el('change').onclick = () => {
@@ -2159,7 +2207,7 @@ el('change').onclick = () => {
   preview = active = dragging = null
   entries.length = 0
   el('files').replaceChildren()
-  el('title').textContent = '提取、拆分与合并 PDF'
+  el('title').textContent = '本地 PDF 工具箱'
   document.querySelector('main').classList.remove('editing')
   el('edit').hidden = true
   el('start').hidden = false
@@ -3049,6 +3097,199 @@ const stampUI = (() => {
       feedback('stampStatus','已生成带水印的 PDF。')
     } catch (err) { feedback('stampStatus',err.message,true) }
     finally { dialog.inert = false; lock(false) }
+  }
+})()
+
+</script>
+<script>
+function batchPages(entry, rule, value) {
+  switch (rule) {
+    case 'last': return [entry.total - 1]
+    case 'first': return [0]
+    case 'current':
+      if (entry.error) throw Error(entry.error)
+      if (!entry.indices.length) throw Error('此文件未选页。')
+      return entry.indices
+    case 'range': return selection(value, entry.total)
+    default: return quickPages(entry.total, [], rule)
+  }
+}
+
+// Keep outputs private to this attempt until every part of the input succeeds.
+// The stable sequence protects same-name documents and repeated chapter titles.
+async function batchFile(entry, index, options, stopped) {
+  const {source, total} = entry
+  const stem = safeStem(options.prefix || entry.name.replace(/\.pdf$/i,''))
+  const name = stem + '_' + String(index + 1).padStart(3, '0')
+  const files = new Map()
+  const add = (suffix, bytes) => files.set(name + suffix, bytes)
+  let detail = ''
+  if (options.action === 'split') {
+    const parts = splitPlan(total,'fixed',options.size)
+    for (const [i,part] of parts.entries()) {
+      if (stopped()) throw Error('已停止')
+      add('_' + String(i+1).padStart(3,'0') + '.pdf', await extract(source,part.indices))
+      await new Promise(resolve => setTimeout(resolve,0))
+    }
+  } else if (options.action === 'rename' || options.action === 'compress') {
+    // Preserve the input bytes on rename and never replace them with a larger file.
+    const bytes = entry.file && !entry.history.length
+      ? new Uint8Array(await entry.file.arrayBuffer()) : await source.save()
+    let result = bytes
+    if (options.action === 'compress') {
+      const compact = await source.save({useObjectStreams:true})
+      if (compact.length < bytes.length) result = compact
+      detail = result === bytes ? '保留原大小' : '减少 ' + Math.round((1-result.length/bytes.length)*100) + '%'
+    }
+    add('.pdf',result)
+  } else {
+    const pages = batchPages(entry,options.rule,options.range)
+    if (!pages.length) throw Error('没有符合条件的页面。')
+    if (options.action === 'extract') add('.pdf',await extract(source,pages))
+    if (options.action === 'watermark') {
+      if (!options.text) throw Error('请输入水印文字。')
+      add('.pdf',await stampedPDF(source,pages,{
+        text:options.text, font:'sans-serif', size:28, color:'#344a58', opacity:20, layout:'tile', angle:-30
+      }))
+    }
+    if (options.action === 'images') {
+      renderer ??= loadRenderer()
+      const load = await renderer
+      const session = load(await source.save())
+      try {
+        const doc = await session.promise
+        if (doc.numPages !== total) throw Error('渲染页数不一致。')
+        await exportImages(doc,pages,{
+          format:options.format,scale:2,quality:.9,
+          progress() { if (stopped()) throw Error('已停止') }
+        }, async (suffix, blob) => add('_'+suffix,new Uint8Array(await blob.arrayBuffer())))
+      } finally { await session.destroy() }
+    }
+  }
+  return { files, detail }
+}
+
+const batchUI = (() => {
+  const dialog = el('batch'), action = el('batchAction'), rule = el('batchRule')
+  let jobs = [], cancelled = false
+  const hints = {
+    extract:'每份文件各生成一份 PDF。统一页码越界时只跳过该文件。',
+    split:'每份文件从第一页起按固定页数拆分，末份保留剩余页。',
+    watermark:'保留全部页面，指定页添加 20% 不透明度、倾斜 30° 的平铺文字水印。',
+    images:'按所选范围逐页导出，分辨率 144 DPI。',
+    compress:'尝试压缩 PDF 对象流，不降低图片分辨率。若体积未减小则保留输入文件。',
+    rename:'按列表顺序添加三位序号，填写统一前缀可替换原文件名。'
+  }
+  function configure() {
+    const type = action.value
+    el('batchScope').hidden = !['extract','watermark','images'].includes(type)
+    el('batchRangeLabel').hidden = el('batchScope').hidden || rule.value !== 'range'
+    el('batchSizeLabel').hidden = type !== 'split'
+    el('batchTextLabel').hidden = type !== 'watermark'
+    el('batchFormatLabel').hidden = type !== 'images'
+    el('batchHint').textContent = hints[type] + (el('issues').textContent ? ' ' + el('issues').textContent : '')
+  }
+
+  function reset() {
+    jobs = entries.map(entry => {
+      const row = document.createElement('li')
+      const label = document.createElement('span'), status = document.createElement('span')
+      label.textContent = entry.name
+      status.textContent = '等待处理'
+      row.append(label,status)
+      return { entry, row, status }
+    })
+    el('batchList').replaceChildren(...jobs.map(job => job.row))
+    el('batchProgress').max = jobs.length
+    el('batchProgress').value = 0
+    el('retryBatch').hidden = true
+    el('batchSave').disabled = el('batchReport').disabled = true
+    feedback('batchStatus','共 ' + jobs.length + ' 份文件')
+  }
+
+  function report() {
+    const summary = jobs.map(({ entry, status, action, files }) => ({
+      文件:entry.name, 任务:action, 结果:status.textContent, 输出:files ? [...files.keys()] : []
+    }))
+    saveBlob(new Blob([JSON.stringify(summary,null,2)], {type:'application/json'}),'PageCut-批量处理报告.json')
+  }
+
+  function setRunning(running) {
+    lock(running)
+    el('batchFields').inert = running
+    for (const id of ['runBatch','retryBatch','batchReport','batchSave','closeBatch']) el(id).disabled = running
+    el('stopBatch').hidden = !running
+  }
+
+  async function run(retry) {
+    if (busy) return
+    if (!retry) reset()
+    cancelled = false
+    const options = {
+      action: action.value, rule: rule.value, range:el('batchRange').value, size:el('batchSize').value,
+      prefix:el('batchPrefix').value.trim(), text:el('batchText').value.trim(), format:el('batchFormat').value
+    }
+    setRunning(true)
+    try {
+      for (const [i,job] of jobs.entries()) {
+        if (cancelled) break
+        if (retry && !job.failed) continue
+        job.action = action.selectedOptions[0].textContent
+        job.status.textContent = '处理中…'
+        job.row.classList.remove('failed')
+        feedback('batchStatus','正在处理 ' + (i+1) + ' / ' + jobs.length)
+        await new Promise(resolve => setTimeout(resolve,0))
+        try {
+          if (cancelled) throw Error('已停止')
+          const result = await batchFile(job.entry,i,options,() => cancelled)
+          job.files = result.files
+          job.failed = false
+          job.status.textContent = '完成 · ' + (result.detail || job.files.size + ' 份')
+        } catch (error) {
+          job.failed = true
+          job.row.classList.add('failed')
+          job.status.textContent = error.message
+        }
+        el('batchProgress').value = jobs.filter(item => item.files || item.failed).length
+      }
+    } finally {
+      setRunning(false)
+      const success = jobs.filter(job => job.files).length
+      const failed = jobs.filter(job => job.failed).length
+      el('retryBatch').hidden = !failed
+      el('batchSave').disabled = !success
+      feedback('batchStatus',(cancelled ? '已停止。' : '') + '成功 ' + success + ' 份，失败 ' + failed + ' 份，未处理 ' + (jobs.length-success-failed) + ' 份。', Boolean(failed))
+    }
+  }
+
+  el('batchButton').onclick = () => {
+    configure()
+    reset()
+    dialog.showModal()
+  }
+  action.onchange = () => {
+    rule.value = action.value === 'extract' ? 'last' : 'all'
+    configure()
+    reset()
+  }
+  rule.onchange = configure
+  el('batchFields').oninput = () => {
+    if (!el('batchReport').disabled) feedback('batchStatus','参数已修改。下载仍使用上次结果，点击开始处理可全部重新生成。')
+  }
+  el('closeBatch').onclick = () => dialog.close()
+  dialog.oncancel = e => { if (busy) e.preventDefault() }
+  dialog.onclose = () => { jobs = []; el('batchList').replaceChildren() }
+  el('runBatch').onclick = () => run(false)
+  el('retryBatch').onclick = () => run(true)
+  el('stopBatch').onclick = () => { cancelled = true }
+  el('batchReport').onclick = report
+  el('batchSave').onclick = () => {
+    try {
+      const data = Object.create(null)
+      for (const {files} of jobs) if (files)
+        for (const [name,bytes] of files) data[name] = bytes
+      saveBlob(new Blob([fflate.zipSync(data,{level:0})],{type:'application/zip'}),'PageCut-批量处理.zip')
+    } catch { feedback('batchStatus','打包失败，请尝试减少文件数量。',true) }
   }
 })()
 
