@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { useSettings } from '@/stores/settings'
 import { useTaskStore } from '@/stores/task'
 const tasks = useTaskStore()
@@ -8,7 +9,7 @@ defineProps<{ error?: string }>()
 <template>
   <div id="status" role="status" :class="{ error: error || ui.error }">
     <template v-if="tasks.busy && tasks.state.name === 'compose'">
-      正在排版 {{ tasks.state.completed }} / {{ tasks.state.total }}
+      {{ t('arranging', { done: tasks.state.completed, total: tasks.state.total }) }}
     </template>
     <template v-else>{{ error || ui.status }}</template>
   </div>

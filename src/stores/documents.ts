@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import { computed, ref, shallowReactive, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { PDFDocument, EncryptedPDFError } from 'pdf-lib'
@@ -20,7 +21,21 @@ export const useDocuments = defineStore('documents', () => {
   // Vue 只观察条目的顶层字段。PDFDocument 和历史快照必须保留原始对象身份。
   const entries = shallowRef<DocumentEntry[]>([])
   const currentId = ref('')
-  const issues = ref('')
+  const skipped = ref<{ name?: string; encrypted: boolean }[]>([])
+  const issues = computed(() =>
+    skipped.value.length
+      ? t('notAdded', {
+          items: skipped.value
+            .map(({ name, encrypted }) =>
+              t('fileIssue', {
+                name: name || t('sampleFile'),
+                reason: encrypted ? t('encrypted') : t('unreadable')
+              })
+            )
+            .join(t('separator'))
+        })
+      : ''
+  )
   const mode = ref<MergeMode>('sequence')
   const inspection = shallowRef<{ data: Uint8Array; total: number } | null>(null)
   const merging = computed(() => entries.value.length > 1)
@@ -60,10 +75,10 @@ export const useDocuments = defineStore('documents', () => {
   async function add(files: (File | null)[], selectAll = false) {
     if (tasks.busy || !files.length) return false
     const added: DocumentEntry[] = [],
-      failures: string[] = []
+      failures: { name?: string; encrypted: boolean }[] = []
     await tasks.run('open', async (ctx) => {
       for (const [i, file] of files.entries()) {
-        ui.notify('正在读取 ' + (file?.name || '示例文件') + '…')
+        ui.notify(t('reading', { name: file?.name || t('sampleFile') }))
         try {
           const doc = file ? await PDFDocument.load(await file.arrayBuffer()) : await example()
           const range = !file
@@ -73,8 +88,7 @@ export const useDocuments = defineStore('documents', () => {
               : ''
           added.push(shallowReactive(createEntry(doc, file, range)))
         } catch (error) {
-          const reason = error instanceof EncryptedPDFError ? '文件已加密' : '无法读取，请检查 PDF 是否完整'
-          failures.push((file?.name || '示例文件') + '（' + reason + '）')
+          failures.push({ name: file?.name, encrypted: error instanceof EncryptedPDFError })
         }
         ctx.progress(i + 1, files.length)
       }
@@ -84,7 +98,7 @@ export const useDocuments = defineStore('documents', () => {
         arrange([...entries.value, ...added])
         activate(added[0])
       }
-      issues.value = failures.length ? '未添加：' + failures.join('、') : ''
+      skipped.value = failures
       ui.notify(entries.value.length ? '' : issues.value, !entries.value.length)
     })
     return added.length > 0
@@ -104,9 +118,9 @@ export const useDocuments = defineStore('documents', () => {
           action.count === 1
             ? String(action.start + 1)
             : action.start + 1 + '–' + (action.start + action.count)
-        ui.notify('已移至第 ' + target + ' 页。点击「下载整份 PDF」保存新页序。')
+        ui.notify(t('moved', { target }))
       } else if (result.history.length)
-        ui.notify('已更新页面。点击「下载整份 PDF」保存全部 ' + result.total + ' 页。')
+        ui.notify(result.total === 1 ? t('updatedOne') : t('updated', { count: result.total }))
     } catch (err) {
       editor.navigation = null
       ui.notify(message(err), true)
@@ -118,7 +132,7 @@ export const useDocuments = defineStore('documents', () => {
     const entry = active.value
     const count = kind === 'whole' ? entry.total : merging.value ? summary.value.count : entry.indices.length
     if (!count) return
-    ui.notify('正在生成 PDF…')
+    ui.notify(t('generating'))
     try {
       const data = await tasks.run(kind, async () => {
         if (kind === 'whole') return entry.source.save()
@@ -129,22 +143,23 @@ export const useDocuments = defineStore('documents', () => {
         inspection.value = { data, total: count }
         ui.notify()
       } else {
-        const suffix = entry.range.trim().replace(/\s/g, '').replace(/[,，]/g, '_')
-        const label = kind === 'whole' ? '已编辑' : suffix.length < 40 ? suffix : 'selected'
+        const suffix = entry.range.trim().replace(/\s/g, '').replace(/[,，]/g, '_').replace(/至/g, '-')
+        const label = kind === 'whole' ? t('edited') : suffix.length < 40 ? suffix : 'selected'
         const name =
           kind === 'merge'
-            ? 'PageCut-合并.pdf'
+            ? t('mergedName')
             : safeStem(entry.name.replace(/\.pdf$/i, '')) + '_' + label + '.pdf'
         saveBlob(pdfBlob(data), name)
-        ui.notify('已生成 ' + count + ' 页 PDF，请查看浏览器下载记录。')
+        ui.notify(t('generated', { count }))
       }
     } catch {
-      ui.notify('生成失败，请检查文件或缩小页码范围。', true)
+      ui.notify(t('generateFailed'), true)
     }
   }
   function reset() {
     arrange([])
-    currentId.value = issues.value = ''
+    currentId.value = ''
+    skipped.value = []
   }
   return {
     entries,

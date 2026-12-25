@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 // Only an editable single-document preview owns these events. Replacing the
 // document cancels the gesture, the scrolling frame and all attached listeners.
 interface Gesture {
@@ -77,7 +78,9 @@ export function bindPageOrder(
     }
     const label = document.createElement('span')
     label.textContent =
-      drag.moving.length === 1 ? '第 ' + (drag.origin + 1) + ' 页' : drag.moving.length + ' 页'
+      drag.moving.length === 1
+        ? t('pageNo', { page: drag.origin + 1 })
+        : t('pageCount', { count: drag.moving.length })
     ghost.append(label)
     document.body.append(ghost)
     document.body.classList.add('moving')
@@ -222,7 +225,8 @@ export function bindPageOrder(
       const max = total - moving.length + 1
       input.max = String(max)
       input.value = String(Math.min(origin + 1, max))
-      el('moveHint').textContent = '移动 ' + moving.length + ' 页，可输入 1 至 ' + max + '。'
+      el('moveHint').textContent =
+        moving.length === 1 ? t('moveOne', { max }) : t('moveHint', { count: moving.length, max })
       el('moveForm').onsubmit = (e) => {
         e.preventDefault()
         // Convert a position in the remaining list to a gap in the original list.

@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { selection } from './selection'
 export interface Chapter {
@@ -22,17 +23,13 @@ export function splitPlan(total: number, mode: SplitMode, value: string, chapter
       try {
         parts.push({ indices: selection(group, total), title: '' })
       } catch (error) {
-        throw Error('第 ' + (i + 1) + ' 份：' + (error as Error).message)
+        throw Error(t('partError', { index: i + 1, error: (error as Error).message }))
       }
     }
   } else if (mode === 'cuts') {
     const numbers = value.split(/[,，]/).map((s) => s.trim())
     if (!numbers.every((n) => /^\d+$/.test(n) && +n >= 1 && +n < total))
-      throw Error(
-        total === 1
-          ? '单页文件没有可用的切分位置。'
-          : '请输入 1 至 ' + (total - 1) + ' 之间的页码，用逗号分隔。'
-      )
+      throw Error(total === 1 ? t('singleCut') : t('badCut', { max: total - 1 }))
     let start = 0
     for (const end of [...new Set(numbers.map(Number))].sort((a, b) => a - b)) {
       append(start, end)
@@ -40,13 +37,15 @@ export function splitPlan(total: number, mode: SplitMode, value: string, chapter
     }
     append(start, total)
   } else if (mode === 'bookmarks') {
-    if (!chapters?.length) throw Error('未找到可定位的一级书签，请选择其他拆分方式。')
-    if (chapters[0].index > 0) append(0, chapters[0].index, '前置页')
-    chapters.forEach(({ index, title }, i) => append(index, chapters[i + 1]?.index ?? total, title))
+    if (!chapters?.length) throw Error(t('noBookmarks'))
+    if (chapters[0].index > 0) append(0, chapters[0].index, t('frontMatter'))
+    chapters.forEach(({ index, title }, i) =>
+      append(index, chapters[i + 1]?.index ?? total, title || t('chapter'))
+    )
   } else {
     const n = mode === 'each' ? 1 : Number(value)
     if (!Number.isSafeInteger(n) || n < 1 || (mode === 'equal' && n > total))
-      throw Error(mode === 'equal' ? '份数须为 1 至 ' + total + ' 之间的整数。' : '每份页数须为正整数。')
+      throw Error(mode === 'equal' ? t('invalidParts', { total }) : t('invalidSize'))
     if (mode === 'equal') {
       let start = 0
       for (let i = 0; i < n; i++) {
@@ -74,7 +73,7 @@ export async function chapterStarts(
       if (!Array.isArray(dest) || !dest.length) continue
       const index = Number.isInteger(dest[0]) ? dest[0] : await doc.getPageIndex(dest[0])
       if (index >= 0 && index < doc.numPages && !starts.has(index))
-        starts.set(index, { index, title: item.title || '章节' })
+        starts.set(index, { index, title: item.title || '' })
     } catch {
       /* Ignore this destination only. */
     }

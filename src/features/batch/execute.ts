@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import { type DocumentEntry, documentBytes } from '@/core/pdf/document'
 import { quickPages, selection } from '@/core/pdf/selection'
 import type { ImageOptions } from '@/core/image/export'
@@ -24,7 +25,7 @@ function batchPages(entry: DocumentEntry, rule: string, value: string) {
       return [0]
     case 'current':
       if (entry.error) throw Error(entry.error)
-      if (!entry.indices.length) throw Error('此文件未选页。')
+      if (!entry.indices.length) throw Error(t('noFilePages'))
       return entry.indices
     case 'range':
       return selection(value, entry.total)
@@ -42,7 +43,7 @@ interface Input {
 
 function pages({ entry, options }: Input) {
   const indices = batchPages(entry, options.rule, options.range)
-  if (!indices.length) throw Error('没有符合条件的页面。')
+  if (!indices.length) throw Error(t('noMatch'))
   return indices
 }
 
@@ -62,7 +63,7 @@ const handlers: Record<BatchId, (input: Input) => Promise<string | void>> = {
   },
   async watermark(input) {
     const { entry, options, ctx, add } = input
-    if (!options.text) throw Error('请输入水印文字。')
+    if (!options.text) throw Error(t('enterStamp'))
     add(
       '.pdf',
       await tools.watermark.execute(
@@ -77,7 +78,7 @@ const handlers: Record<BatchId, (input: Input) => Promise<string | void>> = {
     const { entry, options, ctx, add } = input
     const indices = pages(input)
     await withRenderer(await documentBytes(entry), async (doc) => {
-      if (doc.numPages !== entry.total) throw Error('渲染页数不一致。')
+      if (doc.numPages !== entry.total) throw Error(t('renderMismatch'))
       await tools.images.execute(
         doc,
         indices,

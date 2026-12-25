@@ -11,7 +11,8 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
     jobs.delete(target)
     const canvas = target.querySelector('canvas')
     if (canvas) canvas.width = canvas.height = 0
-    target.textContent = '加载中…'
+    target.replaceChildren()
+    delete target.dataset.failed
   }
 
   async function paint(target: HTMLElement, index: number, size: number) {
@@ -31,7 +32,7 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
       await job.task.promise
       if (jobs.get(target) === job) target.replaceChildren(canvas)
     } catch {
-      if (jobs.get(target) === job) target.textContent = '本页预览失败'
+      if (jobs.get(target) === job) target.dataset.failed = 'true'
     } finally {
       if (jobs.get(target) === job) jobs.delete(target)
       page?.cleanup()

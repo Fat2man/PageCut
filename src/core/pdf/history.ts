@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import { PDFDocument, degrees } from 'pdf-lib'
 import { formatPages, parseRange } from './selection'
 import type { DocumentEntry } from './document'
@@ -29,7 +30,7 @@ export type EditAction = 'delete' | 'undo' | -90 | 90 | Move
 // Materialize from the original document so undo never depends on a previous serialized copy.
 export async function applyEdit(entry: DocumentEntry, action: EditAction): Promise<DocumentEntry> {
   const selected = new Set(entry.indices)
-  if (action === 'delete' && selected.size === entry.total) throw Error('至少需要保留一页。')
+  if (action === 'delete' && selected.size === entry.total) throw Error(t('keepOne'))
   const history = entry.history.slice()
   const previous =
     history.at(-1)?.pages ?? entry.original.getPageIndices().map((index) => ({ index, angle: 0 }))
@@ -45,7 +46,7 @@ export async function applyEdit(entry: DocumentEntry, action: EditAction): Promi
       new Set(order).size !== entry.total ||
       order.some((i) => !Number.isInteger(i) || !previous[i])
     )
-      throw Error('无效的页面顺序。')
+      throw Error(t('invalidOrder'))
     history.push({ pages: order.map((i) => previous[i]), range, origin })
     range = formatPages(order.flatMap((index, i) => (selected.has(index) ? [i] : [])))
   } else {

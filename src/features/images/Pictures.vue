@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { computed, ref, shallowRef, reactive, onBeforeUnmount } from 'vue'
 import type { Layout } from '@/core/image/compose'
 import { tools } from '@/services/tools'
@@ -47,7 +48,7 @@ function move(i: number, j: number) {
 }
 function sort() {
   photos.value = [...photos.value].sort((a, b) =>
-    a.file.name.localeCompare(b.file.name, 'zh-CN', { numeric: true })
+    a.file.name.localeCompare(b.file.name, ui.language, { numeric: true })
   )
 }
 async function add(files: File[]) {
@@ -68,7 +69,7 @@ async function add(files: File[]) {
     }
     photos.value = items
     ui.photos = items.length > 0
-    ui.notify(failed.length ? '无法添加：' + failed.join('、') : '', !!failed.length)
+    ui.notify(failed.length ? t('addFail', { items: failed.join(t('separator')) }) : '', !!failed.length)
   })
 }
 function pick() {
@@ -90,12 +91,12 @@ async function create(open: boolean) {
         ctx
       )
     )
-    const file = new File([toBuffer(bytes)], '图片合成.pdf', { type: 'application/pdf' })
+    const file = new File([toBuffer(bytes)], t('composed'), { type: 'application/pdf' })
     if (open) {
       if (await docs.add([file], true)) clear()
     } else {
       saveBlob(file, file.name)
-      ui.notify('已生成 ' + count.value + ' 页 PDF。')
+      ui.notify(t('photoReady', { count: count.value }))
     }
   } catch (err) {
     ui.notify(message(err), true)
@@ -123,52 +124,50 @@ defineExpose({ choose, add, clear })
     class="panel"
   >
     <div class="row">
-      <strong id="photoCount">{{ photos.length }} 张图片 · 共 {{ count }} 页</strong>
+      <strong id="photoCount">{{ t('photoCount', { images: photos.length, count }) }}</strong>
       <div class="bar">
-        <button id="morePhotos" @click="choose">添加图片</button>
-        <button id="leavePhotos" @click="clear">返回首页</button>
+        <button id="morePhotos" @click="choose">{{ t('moreImages') }}</button>
+        <button id="leavePhotos" @click="clear">{{ t('returnHome') }}</button>
       </div>
     </div>
     <div class="fields">
       <label>
-        纸张
+        {{ t('paper') }}
         <select id="paper" v-model="layout.paper">
           <option>A4</option>
           <option>A3</option>
-          <option value="native">原图尺寸</option>
+          <option value="native">{{ t('original') }}</option>
         </select>
       </label>
       <label>
-        方向
+        {{ t('orientation') }}
         <select id="direction" v-model="layout.direction" :disabled="native">
-          <option value="auto">自动</option>
-          <option value="portrait">纵向</option>
-          <option value="landscape">横向</option>
+          <option value="auto">{{ t('auto') }}</option>
+          <option value="portrait">{{ t('portrait') }}</option>
+          <option value="landscape">{{ t('landscape') }}</option>
         </select>
       </label>
       <label>
-        每页图片
+        {{ t('perPage') }}
         <select id="perSheet" v-model.number="layout.perPage" :disabled="native">
-          <option value="1">1 张</option>
-          <option value="2">2 张</option>
-          <option value="4">4 张</option>
-          <option value="6">6 张</option>
-          <option value="9">9 张</option>
+          <option v-for="n in [1, 2, 4, 6, 9]" :key="n" :value="n">
+            {{ t('imagesPerSheet', { count: n }) }}
+          </option>
         </select>
       </label>
       <label>
-        四周边距（毫米）
+        {{ t('margin') }}
         <input id="margin" v-model.number="layout.margin" type="number" min="0" max="50" />
       </label>
       <label>
-        适应方式
+        {{ t('fit') }}
         <select id="fit" v-model="layout.fit" :disabled="native">
-          <option value="contain">完整显示</option>
-          <option value="cover">填满并裁剪</option>
+          <option value="contain">{{ t('contain') }}</option>
+          <option value="cover">{{ t('cover') }}</option>
         </select>
       </label>
     </div>
-    <small>可拖入 PNG、JPG、WebP，拖动图片调整顺序。原图尺寸按每像素 1 磅单张排版。</small>
+    <small>{{ t('photoHelp') }}</small>
     <ol id="photos">
       <li
         v-for="(item, i) in photos"
@@ -184,17 +183,17 @@ defineExpose({ choose, add, clear })
         <img draggable="false" :src="item.url" alt="" />
         <span>{{ i + 1 }}. {{ item.file.name }}</span>
         <div class="row">
-          <button :disabled="!i" @click="move(i, i - 1)">前移</button>
-          <button :disabled="i === photos.length - 1" @click="move(i, i + 1)">后移</button>
-          <button @click="remove(i)">移除</button>
+          <button :disabled="!i" @click="move(i, i - 1)">{{ t('earlier') }}</button>
+          <button :disabled="i === photos.length - 1" @click="move(i, i + 1)">{{ t('later') }}</button>
+          <button @click="remove(i)">{{ t('remove') }}</button>
         </div>
       </li>
     </ol>
     <div class="row">
-      <button id="photoSort" @click="sort">按文件名排序</button>
+      <button id="photoSort" @click="sort">{{ t('sort') }}</button>
       <div class="bar">
-        <button id="photoOpen" @click="create(true)">生成后继续编辑</button>
-        <button id="photoSave" @click="create(false)" class="main">下载 PDF</button>
+        <button id="photoOpen" @click="create(true)">{{ t('continue') }}</button>
+        <button id="photoSave" @click="create(false)" class="main">{{ t('downloadPdf') }}</button>
       </div>
     </div>
   </section>

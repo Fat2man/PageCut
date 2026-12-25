@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import * as PDFLib from 'pdf-lib'
 import { makeCanvas, canvasBlob } from '../image/canvas'
 export interface Stamp {
@@ -12,7 +13,7 @@ export interface Stamp {
 }
 export function defaultStamp(): Stamp {
   return {
-    text: '仅供内部使用',
+    text: t('defaultStamp'),
     font: 'sans-serif',
     color: '#344a58',
     size: 28,

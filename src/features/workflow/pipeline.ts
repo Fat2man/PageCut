@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import { PDFDocument } from 'pdf-lib'
 import type { DocumentEntry } from '@/core/pdf/document'
 import { createEntry } from '@/core/pdf/document'
@@ -34,7 +35,7 @@ export async function runPipeline(input: DocumentEntry, steps: Step[], ctx: Task
         data = (await tools.compress.execute(current)).data
         break
       default:
-        throw Error('不支持的工作流步骤。')
+        throw Error(t('unsupportedStep'))
     }
     ctx.checkpoint()
     current = { ...createEntry(await PDFDocument.load(data), null, ''), name: input.name }

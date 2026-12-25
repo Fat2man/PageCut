@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { computed, ref, reactive, shallowReactive, shallowRef, watch } from 'vue'
 import { runQueue } from '@/core/task/queue'
 import { vModal } from '@/app/modal'
 import { Archive } from '@/services/archive'
 import { saveBlob } from '@/services/download'
-import { batchLabels, batchHints } from '@/locales/zh-CN'
+import { batchLabels, batchHints } from '@/locales/catalog'
 import { message } from '@/core/task/manager'
 import { batchFile, type BatchOptions } from './execute'
 import { useDocuments } from '@/stores/documents'
@@ -26,7 +27,7 @@ const options = reactive<BatchOptions>({
   rule: 'last',
   range: '',
   size: 1,
-  text: '仅供内部使用',
+  text: t('defaultStamp'),
   format: 'png',
   prefix: ''
 })
@@ -37,9 +38,9 @@ const failed = computed(() => jobs.value.filter((job) => job.failed).length)
 const feedback = ref(''),
   finished = ref(false)
 function reset() {
-  jobs.value = docs.entries.map(() => shallowReactive({ status: '等待处理' }))
+  jobs.value = docs.entries.map(() => shallowReactive({ status: t('pending') }))
   finished.value = false
-  feedback.value = '共 ' + jobs.value.length + ' 份文件'
+  feedback.value = t('fileCount', { count: jobs.value.length })
 }
 watch(
   () => options.action,
@@ -50,7 +51,7 @@ watch(
   { immediate: true }
 )
 watch(options, () => {
-  if (finished.value) feedback.value = '参数已修改。下载仍使用上次结果，点击开始处理可全部重新生成。'
+  if (finished.value) feedback.value = t('paramsChanged')
 })
 
 async function run(retry = false) {
@@ -67,15 +68,19 @@ async function run(retry = false) {
         (event) => {
           const job = jobs.value[event.index]
           if (event.phase === 'running') {
-            job.action = batchLabels[config.action]
-            job.status = '处理中…'
+            job.action = t(batchLabels[config.action])
+            job.status = t('running')
             job.failed = false
-            feedback.value = '正在处理 ' + (event.index + 1) + ' / ' + jobs.value.length
+            feedback.value = t('progress', { done: event.index + 1, total: jobs.value.length })
           } else if (event.phase === 'done') {
             job.files = event.value.files
-            job.status = '完成 · ' + (event.value.detail || job.files.size + ' 份')
+            job.status = t('done', {
+              detail:
+                event.value.detail ||
+                (job.files.size === 1 ? t('singleOutput') : t('numOutputs', { count: job.files.size }))
+            })
           } else {
-            job.status = event.phase === 'cancelled' ? '已停止' : message(event.error)
+            job.status = event.phase === 'cancelled' ? t('stopped') : message(event.error)
             job.failed = true
           }
         }
@@ -89,34 +94,29 @@ async function run(retry = false) {
   }
   finished.value = true
   feedback.value =
-    (tasks.state.phase === 'cancelled' ? '已停止。' : '') +
-    '成功 ' +
-    succeeded.value +
-    ' 份，失败 ' +
-    failed.value +
-    ' 份，未处理 ' +
-    (jobs.value.length - succeeded.value - failed.value) +
-    ' 份。'
+    (tasks.state.phase === 'cancelled' ? t('stoppedNote') : '') +
+    t('summary', {
+      success: succeeded.value,
+      failed: failed.value,
+      pending: jobs.value.length - succeeded.value - failed.value
+    })
 }
 function report() {
   const data = jobs.value.map((job, i) => ({
-    文件: docs.entries[i].name,
-    任务: job.action,
-    结果: job.status,
-    输出: job.files ? [...job.files.keys()] : []
+    [t('reportFile')]: docs.entries[i].name,
+    [t('reportTask')]: job.action,
+    [t('reportResult')]: job.status,
+    [t('reportOutput')]: job.files ? [...job.files.keys()] : []
   }))
-  saveBlob(
-    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-    'PageCut-批量处理报告.json'
-  )
+  saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), t('reportName'))
 }
 function download() {
   try {
     const archive = new Archive()
     for (const { files } of jobs.value) if (files) for (const [name, bytes] of files) archive.add(name, bytes)
-    saveBlob(archive.finish(), 'PageCut-批量处理.zip')
+    saveBlob(archive.finish(), t('batchZip'))
   } catch {
-    feedback.value = '打包失败，请尝试减少文件数量。'
+    feedback.value = t('zipFail')
   }
 }
 </script>
@@ -130,42 +130,42 @@ function download() {
     aria-labelledby="batchHeading"
   >
     <div class="row">
-      <h2 id="batchHeading">批量处理</h2>
-      <button id="closeBatch" @click="ui.dialog = null" :disabled="tasks.busy">关闭</button>
+      <h2 id="batchHeading">{{ t('batch') }}</h2>
+      <button id="closeBatch" @click="ui.dialog = null" :disabled="tasks.busy">{{ t('close') }}</button>
     </div>
     <div class="fields" id="batchFields" :inert="tasks.busy">
       <label>
-        处理任务
+        {{ t('task') }}
         <select id="batchAction" v-model="options.action">
-          <option v-for="(label, id) in batchLabels" :key="id" :value="id">{{ label }}</option>
+          <option v-for="(label, id) in batchLabels" :key="id" :value="id">{{ t(label) }}</option>
         </select>
       </label>
       <label id="batchScope" :hidden="!hasRange">
-        应用范围
+        {{ t('scope') }}
         <select id="batchRule" v-model="options.rule">
-          <option value="last">最后一页</option>
-          <option value="first">第一页</option>
-          <option value="all">全部页</option>
-          <option value="odd">奇数页</option>
-          <option value="even">偶数页</option>
-          <option value="current">各文件所选页</option>
-          <option value="range">指定页码</option>
+          <option value="last">{{ t('lastPage') }}</option>
+          <option value="first">{{ t('firstPage') }}</option>
+          <option value="all">{{ t('allPages') }}</option>
+          <option value="odd">{{ t('odd') }}</option>
+          <option value="even">{{ t('even') }}</option>
+          <option value="current">{{ t('currentPages') }}</option>
+          <option value="range">{{ t('specified') }}</option>
         </select>
       </label>
       <label id="batchRangeLabel" :hidden="!hasRange || options.rule !== 'range'">
-        统一页码
-        <input id="batchRange" v-model="options.range" placeholder="如 1,3-5" />
+        {{ t('batchRange') }}
+        <input id="batchRange" v-model="options.range" :placeholder="t('batchExample')" />
       </label>
       <label id="batchSizeLabel" :hidden="options.action !== 'split'">
-        每份页数
+        {{ t('partSize') }}
         <input type="number" id="batchSize" v-model.number="options.size" min="1" />
       </label>
       <label id="batchTextLabel" :hidden="options.action !== 'watermark'">
-        平铺水印文字
+        {{ t('batchText') }}
         <input id="batchText" v-model="options.text" maxlength="100" />
       </label>
       <label id="batchFormatLabel" :hidden="options.action !== 'images'">
-        图片格式
+        {{ t('format') }}
         <select id="batchFormat" v-model="options.format">
           <option value="png">PNG</option>
           <option value="jpeg">JPG</option>
@@ -173,11 +173,11 @@ function download() {
         </select>
       </label>
       <label>
-        统一前缀（可选）
-        <input id="batchPrefix" v-model="options.prefix" maxlength="48" placeholder="默认保留原名" />
+        {{ t('batchPrefix') }}
+        <input id="batchPrefix" v-model="options.prefix" maxlength="48" :placeholder="t('keepNames')" />
       </label>
     </div>
-    <small id="batchHint">{{ batchHints[options.action] }} {{ docs.issues }}</small>
+    <small id="batchHint">{{ t(batchHints[options.action]) }} {{ docs.issues }}</small>
     <ol id="batchList">
       <li v-for="(job, i) in jobs" :key="i" :class="{ failed: job.failed }">
         <span>{{ docs.entries[i].name }}</span>
@@ -187,14 +187,16 @@ function download() {
     <progress id="batchProgress" :value="succeeded + failed" :max="jobs.length"></progress>
     <div id="batchStatus" :class="{ error: failed > 0 }" role="status" class="feedback">{{ feedback }}</div>
     <div class="bar">
-      <button id="batchReport" @click="report" :disabled="!finished || tasks.busy">结果报告</button>
-      <button id="retryBatch" @click="run(true)" :hidden="!failed" :disabled="tasks.busy">重试失败项</button>
-      <button id="stopBatch" @click="tasks.cancel()" :hidden="!tasks.busy">停止处理</button>
-      <button id="runBatch" @click="run()" :disabled="tasks.busy">开始处理</button>
+      <button id="batchReport" @click="report" :disabled="!finished || tasks.busy">{{ t('report') }}</button>
+      <button id="retryBatch" @click="run(true)" :hidden="!failed" :disabled="tasks.busy">
+        {{ t('retry') }}
+      </button>
+      <button id="stopBatch" @click="tasks.cancel()" :hidden="!tasks.busy">{{ t('stop') }}</button>
+      <button id="runBatch" @click="run()" :disabled="tasks.busy">{{ t('start') }}</button>
       <button id="batchSave" @click="download" :disabled="!succeeded || tasks.busy" class="main">
-        下载 ZIP
+        {{ t('zip') }}
       </button>
     </div>
-    <small>结果仅在当前窗口中保留，关闭前请下载。重试只重新处理失败的文件。</small>
+    <small>{{ t('batchNote') }}</small>
   </dialog>
 </template>

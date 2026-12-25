@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import { canvasBlob, makeCanvas } from './canvas'
 
@@ -57,7 +58,7 @@ export async function exportImages(
         ctx!.drawImage(canvas, Math.floor((sheet.width - canvas.width) / 2), y)
         y += canvas.height
       } else {
-        const suffix = String(position + 1).padStart(3, '0') + '_第' + (index + 1) + '页.' + ext
+        const suffix = String(position + 1).padStart(3, '0') + t('imageSuffix', { page: index + 1 }) + ext
         await emit(suffix, await canvasBlob(canvas, mime, quality))
       }
       progress?.(position + 1)
@@ -67,7 +68,7 @@ export async function exportImages(
   }
   if (sheet) {
     try {
-      await emit('长图.' + ext, await canvasBlob(sheet, mime, quality))
+      await emit(t('stripName') + ext, await canvasBlob(sheet, mime, quality))
     } finally {
       sheet.width = sheet.height = 0
     }

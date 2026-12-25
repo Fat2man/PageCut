@@ -2,7 +2,7 @@
   <img src="src/assets/logo.svg" width="88" height="88" alt="">
 </p>
 <h1 align="center">PageCut</h1>
-<p align="center"><strong>English</strong> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a></p>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md" lang="en">Simplified Chinese</a></p>
 <p align="center"><strong>Your PDFs stay yours.</strong></p>
 <p align="center">
   <a href="https://fat2man.github.io/PageCut/"><strong>Open PageCut</strong></a>
@@ -17,13 +17,13 @@ PageCut is a free, open-source PDF toolbox that runs in your browser. Reorder a 
 
 ## Getting started
 
-Use a recent desktop version of Chrome or Edge. The app interface is currently in Simplified Chinese. This guide includes the labels you will see on screen.
+Use a recent desktop version of Chrome or Edge. PageCut supports **English and Simplified Chinese**. On first use, it follows your browser language, with English as the fallback. Use the globe menu in the top-right corner to switch languages without closing your document. If local storage is available, PageCut remembers your choice on this device.
 
 - **Online** — [Open PageCut](https://fat2man.github.io/PageCut/). Once the page loads, you can disconnect from the internet.
 - **Offline** — [Save PageCut.html from the main branch](https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html) and open it in your browser. If you see the HTML source, save the file with its `.html` extension. You can also download the [latest release](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html).
-- **Try it first** — Open the built-in 200-page sample. The default selection, `50-80`, produces a 31-page PDF. The first page reads “Page 50” and the last reads “Page 80”.
+- **Try it first** — Click **Try the sample** to open the built-in 200-page document. The default selection, `50-80`, produces a 31-page PDF. The first page reads “Page 50” and the last reads “Page 80”.
 
-From the workspace, click **打开文件** or press Ctrl + O (⌘ + O on Mac). You can also choose a tool first. Switch between grid and list views using the buttons above the tools. On desktop, page previews stay on the left while selection and export controls sit on the right. Click **工作台** to return home. Download any work you want to keep before confirming.
+From the workspace, click **Open files** or press Ctrl + O (⌘ + O on Mac). You can also choose a tool first. Switch between grid and list views using the buttons above the tools. On desktop, page previews stay on the left while selection and export controls sit on the right. Click **Workspace** to return home. Download any work you want to keep before confirming.
 
 ## What you can do
 
@@ -47,13 +47,13 @@ Select a screenshot to enlarge it.
 
 | Workspace | Page selection and editing |
 | :---: | :---: |
-| [![Workspace](docs/preview.png)](docs/preview.png) | [![Page selection](docs/selection.png)](docs/selection.png) |
+| [![Workspace](docs/en/preview.png)](docs/en/preview.png) | [![Page selection](docs/en/selection.png)](docs/en/selection.png) |
 | **Split by range** | **Merge and reorder files** |
-| [![Split](docs/split.png)](docs/split.png) | [![Merge](docs/merge.png)](docs/merge.png) |
+| [![Split](docs/en/split.png)](docs/en/split.png) | [![Merge](docs/en/merge.png)](docs/en/merge.png) |
 | **Images to PDF** | **PDF to images** |
-| [![Image layout](docs/pictures.png)](docs/pictures.png) | [![Image export](docs/export.png)](docs/export.png) |
+| [![Image layout](docs/en/pictures.png)](docs/en/pictures.png) | [![Image export](docs/en/export.png)](docs/en/export.png) |
 | **Watermark preview** | **Batch jobs** |
-| [![Watermark](docs/watermark.png)](docs/watermark.png) | [![Batch jobs](docs/batch.png)](docs/batch.png) |
+| [![Watermark](docs/en/watermark.png)](docs/en/watermark.png) | [![Batch jobs](docs/en/batch.png)](docs/en/batch.png) |
 
 ### Extract and preview
 
@@ -65,86 +65,96 @@ Jumping to a page does not change the selection. If the preview cannot load, you
 
 ### Page ranges and shortcuts
 
-Ranges include both endpoints. Use `-`, `–`, `—`, or `至` between page numbers. Separate ranges with English or Chinese commas. The first occurrence of a repeated page determines its position.
+Ranges include both endpoints. Use a hyphen or dash between page numbers and commas between ranges. The first occurrence of a repeated page determines its position. Chinese range separators are also accepted.
 
 | Input | Pages exported |
 | --- | --- |
 | `7` | Page 7 only |
 | `50-80` | Pages 50 through 80, or 31 pages |
-| `5至8` | Pages 5 through 8 |
-| `9, 2-4，3` | 9, 2, 3, 4 |
+| `5–8` | Pages 5 through 8 |
+| `9, 2-4,3` | 9, 2, 3, 4 |
 
-Empty or invalid ranges disable extraction. For descending order, enter an ascending range and select **倒序**. With no selection, this reverses the entire document. **奇数页** selects odd pages, **偶数页** selects even pages, **反选** selects the remaining pages in document order, **全选** selects all, and **清空** clears the selection. In merge mode these commands affect only the file being previewed.
+Empty or invalid ranges disable extraction. In merge mode, shortcuts apply only to the file being previewed.
+
+| Button | What it does |
+| --- | --- |
+| **Select all** | Select every page in document order. |
+| **Odd pages** / **Even pages** | Select pages by their physical position, starting at 1. |
+| **Invert** | Select the remaining pages in document order. |
+| **Reverse** | Reverse the selected order. With nothing selected, reverse the entire document. |
+| **Clear** | Remove the selection. |
+
+For example, on a five-page document, choose **Odd pages**, then **Invert**, then **Reverse**. The result is pages 4 and 2, in that order.
 
 ### Reorder pages
 
 Drag a thumbnail in a single PDF. The orange line indicates the insertion point. Drag near the top or bottom of the grid to scroll. Press Esc or release outside the grid to cancel. On a touchscreen, drag the six-dot handle in the lower-right corner.
 
-- To move a group, select two or more pages, leave at least one page unselected, and enable **成组移动已选页**. The selected pages move together in document order.
+- To move a group, select two or more pages, leave at least one page unselected, and enable **Move as a group**. The selected pages move together in document order.
 - Click the handle to enter the new starting position. With the handle focused, use Alt + Left or Right to move by one position, or Alt + Home or End to move to the beginning or end.
-- Moved pages retain an original-page label. The selection follows the content in the new order. Choose **下载整份 PDF** for the full document or the page-count download button for the selection.
+- Moved pages retain an original-page label. The selection follows the content in the new order. Choose **Download full PDF** for the full document or the page-count download button for the selection.
 
 | Dragging pages 50 and 52 after page 53 | The same pages now occupy positions 52 and 53 |
 | :---: | :---: |
-| [![Drag a group](docs/order-drag.png)](docs/order-drag.png) | [![Result](docs/order-result.png)](docs/order-result.png) |
+| [![Drag a group](docs/en/order-drag.png)](docs/en/order-drag.png) | [![Result](docs/en/order-result.png)](docs/en/order-result.png) |
 
 ### Rotate or delete pages
 
-Select pages, then rotate left or right in 90° increments or choose **删除选中页** to remove them. At least one page must remain. **撤销** restores the previous order, orientation, and selection one step at a time. Download the full edited PDF before closing the workspace.
+Select pages, then rotate left or right in 90° increments or choose **Delete selected** to remove them. At least one page must remain. **Undo** restores the previous order, orientation, and selection one step at a time. Download the full edited PDF before closing the workspace.
 
 ### Split a PDF
 
-Open **拆分 PDF**. Splitting uses the current document independently of the extraction selection.
+Open **Split PDF**. Splitting uses the current document independently of the extraction selection.
 
 | Method | Example |
 | --- | --- |
-| One file per page | Ten pages produce ten PDFs |
+| Every page | Ten pages produce ten PDFs |
 | Fixed page count | Groups of four produce 4, 4, and 2 pages from ten |
 | Equal parts | Three parts from ten pages contain 4, 3, and 3 pages |
 | Custom ranges | `1-5;6-12;1,13-20` creates three files and reuses the cover |
 | Cut points | Enter `3,6` or click thumbnails to split after pages 3 and 6 |
 | Top-level bookmarks | Start a file at each distinct chapter page and keep any preliminary pages separately |
 
-Use semicolons to separate files and commas to combine pages within a file. Custom ranges omit unspecified pages. Click a file name to locate its pages. Set a prefix and optionally append page numbers or chapter titles. Download one part or choose **打包下载 ZIP**. Cancelling a ZIP keeps your settings.
+Use semicolons to separate files and commas to combine pages within a file. Custom ranges omit unspecified pages. Click a file name to locate its pages. Set a prefix and optionally append page numbers or chapter titles. Choose **Download** for one part or **Download all as ZIP** for every part. Cancelling a ZIP keeps your settings.
 
 Try `1-5;6-24;25-88;89-200` with the sample. The four files contain 5, 19, 64, and 112 pages.
 
 ### Merge PDFs
 
-Open multiple files or use **添加 PDF**. Drag the numbered handles, press the up and down buttons, or sort by file name. Choose pages for each file independently. Removing all but one file returns to extraction mode.
+Open multiple files or use **Add PDF**. Drag the numbered handles, press the up and down buttons, or sort by file name. Choose pages for each file independently. Removing all but one file returns to extraction mode.
 
 | Mode | Result for A1, A2 and B1, B2 |
 | --- | --- |
-| Sequential | A1, A2, B1, B2 |
-| Blank separators | A1, A2, blank, B1, B2 |
-| Interleaved | A1, B1, A2, B2 |
-| Interleaved with reversed backs | A1, B2, A2, B1 |
+| In file order | A1, A2, B1, B2 |
+| Insert blank separators | A1, A2, blank, B1, B2 |
+| Interleave fronts and backs | A1, B1, A2, B2 |
+| Interleave with reversed backs | A1, B2, A2, B1 |
 
 For two-sided scans, put fronts first and backs second. The fronts can have one extra page. Blank separators inherit the preceding page’s size and orientation. Preview the result and check for skipped files before downloading.
 
 ### Images to PDF
 
-Open **图片转 PDF**, add JPG, PNG, or WebP files, and drag to reorder. A4 and A3 support portrait, landscape, or automatic orientation, uniform margins, and 1, 2, 4, 6, or 9 images per sheet. Fit keeps each image visible. Fill crops it to the cell. Original-size mode places one image per sheet at one PDF point per pixel. Download immediately or continue editing the generated PDF.
+Open **Images to PDF**, add JPG, PNG, or WebP files, and drag to reorder. A4 and A3 support portrait, landscape, or automatic orientation, uniform margins, and 1, 2, 4, 6, or 9 images per sheet. **Fit** keeps each image visible. **Fill and crop** crops it to the cell. Original-size mode places one image per sheet at one PDF point per pixel. Choose **Download PDF** or **Create and edit**.
 
 ### PDF to images
 
-Choose **PDF 转图片**, then set pages, PNG, JPG, or WebP format, and 72, 144, 200, or 300 DPI. JPG and WebP support quality settings. Export separate images as a ZIP or stitch pages vertically. Copying a single PNG requires clipboard permission. Reduce the resolution or export in smaller groups if the image is too large.
+Choose **PDF to images**, then set pages, PNG, JPG, or WebP format, and 72, 144, 200, or 300 DPI. JPG and WebP support quality settings. Export separate images as a ZIP or stitch pages vertically. Copying a single PNG requires clipboard permission. Reduce the resolution or export in smaller groups if the image is too large.
 
 ### Watermarks
 
-Open **添加水印** to preview a text or image watermark on the first target page. Choose tiling, center, or bottom-right placement and adjust size, angle, and opacity. The output retains every page and marks only those specified. Saving a text template stores its content and style in this browser. **删除模板** removes it.
+Open **Watermark PDF** to preview a text or image watermark on the first target page. Choose tiling, center, or bottom-right placement and adjust size, angle, and opacity. The output retains every page and marks only those specified. Saving a text template stores its content and style in this browser. **Delete preset** removes it.
 
 ### Batch processing
 
-Open **批量处理** to extract pages, split at fixed intervals, apply tiled text watermarks, render images at 144 DPI, attempt lossless object-stream compression, or rename files. Compression keeps the input when it cannot reduce the size.
+Open **Batch processing** to extract pages, split at fixed intervals, apply tiled text watermarks, render images at 144 DPI, attempt lossless object-stream compression, or rename files. Compression keeps the input when it cannot reduce the size.
 
-For extraction, image export, and watermarks, select the first, last, odd, even, all, previously selected, or specified pages of each file. If a range is invalid for some documents, correct it and retry failed items. Successful outputs remain available. Download the ZIP and optional JSON report before closing the dialog or switching tasks.
+For extraction, image export, and watermarks, select the first, last, odd, even, all, previously selected, or specified pages of each file. If a range is invalid for some documents, correct it and retry failed items. Use **Retry failed** to keep successful results. Click **Download ZIP** and optionally **Download report** before closing the dialog or switching tasks. Reports and generated file labels use the current language. Original file names, user-entered text, and bookmark titles are preserved.
 
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
 - Edits may invalidate bookmarks, forms, internal links, or digital signatures. Removing pages or applying watermarks does **not** securely redact content.
-- Reloading the page clears the working session. Explicitly saved watermark templates persist in browser storage. Managed browsers may restrict local HTML, downloads, or the clipboard.
+- Reloading the page clears the working session. Language preferences and explicitly saved watermark presets persist when browser storage is available. Managed browsers may restrict local HTML, downloads, or the clipboard.
 
 ## Development
 
@@ -164,7 +174,7 @@ npm run build
 npm run test:browser
 ```
 
-`npm run build` checks types and produces [dist/PageCut.html](dist/PageCut.html). Open that file to check offline behavior. The root `index.html` is the development shell. The browser tests use a locally installed Chrome. Set `PAGECUT_BROWSER=msedge` to run them in Edge. They open the built HTML offline and inspect the downloaded PDFs, images, and ZIP files. For a manual smoke test, extract pages 50–80 from the sample, split the full sample into four parts using the ranges above, then merge the four parts and check the resulting 200 pages.
+`npm run build` checks types and produces [dist/PageCut.html](dist/PageCut.html). Open that file to check offline behavior. The root `index.html` is the development shell. The browser tests use a locally installed Chrome. They check language switching, selection and undo history, localized downloads, and preference persistence. Set `PAGECUT_BROWSER=msedge` to run them in Edge. They open the built HTML offline and inspect the downloaded PDFs, images, and ZIP files. For a manual smoke test, extract pages 50–80 from the sample, split the full sample into four parts using the ranges above, then merge the four parts and check the resulting 200 pages.
 
 | Path | Purpose |
 | --- | --- |
@@ -174,6 +184,7 @@ npm run test:browser
 | [src/features](src/features/) and [src/components](src/components/) | Feature panels and shared Vue components |
 | [src/services/tools.ts](src/services/tools.ts) | Typed tool registry with batch and pipeline capabilities |
 | [src/assets](src/assets/) and [src/styles](src/styles/) | Inline artwork and styles |
+| [src/locales](src/locales/) | English and Simplified Chinese messages and tool labels |
 | [build](build/) and [vite.config.mts](vite.config.mts) | Offline packaging and Worker adaptation |
 | [dist/PageCut.html](dist/PageCut.html) | Standalone build. Edit the source files and rebuild to update it |
 | [tests/](tests/) | Unit and offline browser tests |

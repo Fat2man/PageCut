@@ -16,7 +16,7 @@
   · <a href="LICENSE">MIT 许可</a>
 </p>
 
-PageCut 是一款免费开源的中文 PDF 工具箱。可以整理页面、拆分与合并文档、转换图片、添加水印，也可以一次处理多份文件。**无需安装或注册，文件在浏览器本地处理，不会上传。** 下载一个 HTML 文件即可离线使用。
+PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、拆分与合并文档、转换图片、添加水印，也可以一次处理多份文件。**无需安装或注册，文件在浏览器本地处理，不会上传。** 下载一个 HTML 文件即可离线使用。
 
 ## 功能一览
 
@@ -50,7 +50,9 @@ PageCut 是一款免费开源的中文 PDF 工具箱。可以整理页面、拆�
 
 ## 使用
 
-应用界面目前为简体中文。建议使用新版桌面 Chrome 或 Edge，以下两种方式均可打开 PageCut。
+应用支持**简体中文和英文**。首次打开时，中文浏览器默认显示简体中文，其他浏览器默认显示英文。点击右上角地球图标旁的语言菜单即可随时切换，无需重新打开文档。浏览器允许本地存储时会记住你的选择。
+
+建议使用新版桌面 Chrome 或 Edge，以下两种方式均可打开 PageCut。
 
 - **在线使用** · [打开 PageCut](https://fat2man.github.io/PageCut/)，联网加载页面后即可断网处理文件。
 - **离线使用** · [下载主分支的 PageCut.html](https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html)，保存后双击打开，无需联网。如果浏览器显示 HTML 源码，请另存为 `PageCut.html`。也可从 [Releases 下载最新正式版](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html)。
@@ -161,7 +163,7 @@ PageCut 是一款免费开源的中文 PDF 工具箱。可以整理页面、拆�
 
 提取、转图片和水印可选择每份文件的首页、末页、奇偶页、全部页、已有选页或统一页码。**统一页码超出某份文件的范围时**，该份会标为失败。调整页码后点击「重试失败项」，之前的成功结果会保留。
 
-处理时可停止。点击「下载 ZIP」保存成功结果，点击「结果报告」另存包含文件名、任务、处理状态和输出文件名的 JSON。关闭窗口或切换任务前请先下载。
+处理时可停止。点击「下载 ZIP」保存成功结果，点击「结果报告」另存包含文件名、任务、处理状态和输出文件名的 JSON。关闭窗口或切换任务前请先下载。系统生成的文件名和报告字段随界面语言切换，用户输入的文字、书签标题和原文件名保持原文。
 
 ## 页码规则
 
@@ -202,7 +204,7 @@ PageCut/
 │   ├── features/            # 功能面板、批量适配器和工作流内核
 │   ├── services/            # 工具注册、下载、打包、模板与命名
 │   ├── stores/              # 文档、编辑器、任务和界面状态
-│   ├── locales/             # 工具目录和批量任务文案
+│   ├── locales/             # 中英文语言包、工具目录和翻译函数
 │   ├── styles/              # 设计变量、组件与布局样式
 │   └── assets/              # 标志与插画
 └── tests/                   # 核心、架构与离线浏览器测试
@@ -229,7 +231,7 @@ npm run test:browser
 
 - `npm test` 运行 [核心测试](tests/test.js) 和 [架构测试](tests/architecture.js)，验证页码、拆分、合并、状态隔离、调度、取消、重试和流程执行。测试不会更新 HTML，也不覆盖浏览器交互。
 - `npm run build` 先执行类型检查，再通过 [Vite 单文件插件](build/singleFile.ts) 将 Logo、pdf-lib、PDF.js、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
-- `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML。测试覆盖预览、提取、拆分、合并、删除与旋转、快捷选页、图片互转、水印和批量处理，并重新读取实际下载的 PDF、图片与 ZIP。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
+- `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML。测试覆盖预览、提取、拆分、合并、删除与旋转、快捷选页、图片互转、水印和批量处理、中英文切换及语言偏好记忆，并重新读取实际下载的 PDF、图片与 ZIP。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
 
 预览资源、标准字体、字符映射和图像解码器按文件压缩嵌入，运行时按需解压。构建会将 PDF.js Worker 适配为经典 Worker，以支持直接打开本地 HTML。升级 PDF.js 后需重新验证断网预览与 Worker 释放。缩略图最多并发渲染两页，离开可视区域和预加载范围后释放画布。
 

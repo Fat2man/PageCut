@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { ref } from 'vue'
 import type { Launch } from '@/services/tools'
-import { catalog } from '@/locales/zh-CN'
+import { catalog } from '@/locales/catalog'
 import folder from '@/assets/folder.svg?raw'
 import { useDocuments } from '@/stores/documents'
 import { useSettings } from '@/stores/settings'
@@ -19,7 +20,7 @@ function drop(e: DragEvent) {
 </script>
 
 <template>
-  <section id="start" :inert="tasks.busy" aria-label="工作台">
+  <section id="start" :inert="tasks.busy" :aria-label="t('workspace')">
     <div
       id="drop"
       :class="{ over }"
@@ -31,31 +32,31 @@ function drop(e: DragEvent) {
       <div class="blueprint" aria-hidden="true"></div>
       <span style="display: contents" v-html="folder"></span>
       <div class="welcome">
-        <h1>本地 PDF 工具箱</h1>
-        <p>将 PDF 或图片拖放到这里，开始处理文件。</p>
+        <h1>{{ t('homeTitle') }}</h1>
+        <p>{{ t('drop') }}</p>
         <div class="openActions">
           <button id="choose" aria-keyshortcuts="Control+o Meta+o">
             <svg viewBox="0 0 24 24">
               <path d="M3 18V6q0-2 2-2h5l3 3h6q2 0 2 2v2M3 18l2-7h17l-2 8a2 2 0 0 1-2 1H5q-2 0-2-2Z" />
             </svg>
-            打开文件
+            {{ t('open') }}
           </button>
           <button id="demo" @click.stop="docs.add([null])">
             <svg viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="9" />
               <path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none" />
             </svg>
-            试用示例
+            {{ t('demo') }}
           </button>
         </div>
       </div>
     </div>
     <div class="catalogHead">
-      <h2>全部工具</h2>
-      <div id="views" role="group" aria-label="工具布局">
+      <h2>{{ t('allTools') }}</h2>
+      <div id="views" role="group" :aria-label="t('layout')">
         <button
-          aria-label="网格视图"
-          title="网格视图"
+          :aria-label="t('grid')"
+          :title="t('grid')"
           data-layout="grid"
           :aria-pressed="ui.layout === 'grid'"
           @click="ui.layout = 'grid'"
@@ -68,8 +69,8 @@ function drop(e: DragEvent) {
           </svg>
         </button>
         <button
-          aria-label="列表视图"
-          title="列表视图"
+          :aria-label="t('list')"
+          :title="t('list')"
           data-layout="list"
           :aria-pressed="ui.layout === 'list'"
           @click="ui.layout = 'list'"
@@ -90,8 +91,8 @@ function drop(e: DragEvent) {
       >
         <span class="toolIcon"><svg viewBox="0 0 24 24" aria-hidden="true" v-html="icon"></svg></span>
         <span class="toolLabel">
-          <strong>{{ title }}</strong>
-          <small>{{ detail }}</small>
+          <strong>{{ t(title) }}</strong>
+          <small>{{ t(detail) }}</small>
         </span>
         <svg class="toolArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
       </button>

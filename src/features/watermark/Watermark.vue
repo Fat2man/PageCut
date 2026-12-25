@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { ref, reactive, shallowRef, watch } from 'vue'
 import { vModal } from '@/app/modal'
 import { tools } from '@/services/tools'
@@ -58,11 +59,11 @@ watch(
           Math.abs(options.angle) > 180 ||
           ![options.size, options.opacity, options.angle].every(Number.isInteger)
         )
-          throw Error('请检查字号、角度与不透明度。')
+          throw Error(t('stampInvalid'))
         if (kind.value === 'image') {
-          if (!image.value) throw Error('请选择水印图片。')
+          if (!image.value) throw Error(t('chooseStamp'))
           options.image = await imageCanvas(image.value)
-        } else if (!options.text.trim()) throw Error('请输入水印文字。')
+        } else if (!options.text.trim()) throw Error(t('enterStamp'))
         const index = indices[0]
         const box = pageBox(entry.source.getPage(index))
         const base =
@@ -77,14 +78,7 @@ watch(
         ctx.drawImage(base, 0, 0)
         ctx.drawImage(layer, 0, 0, base.width, base.height)
         view.value!.replaceChildren(canvas)
-        hint.value =
-          '预览第 ' +
-          (index + 1) +
-          ' 页 · 已选 ' +
-          indices.length +
-          ' 页添加水印，导出保留全部 ' +
-          entry.total +
-          ' 页。'
+        hint.value = t('stampPreview', { page: index + 1, count: indices.length, total: entry.total })
         snapshot.value = { settings: options, indices }
         notify('')
       } catch (e) {
@@ -105,7 +99,7 @@ function templateAction(action: string) {
   try {
     if (action === 'save') {
       saveTemplate(settings)
-      notify('已保存文字模板。')
+      notify(t('saved'))
     }
     if (action === 'restore') {
       Object.assign(settings, restoreTemplate())
@@ -113,7 +107,7 @@ function templateAction(action: string) {
     }
     if (action === 'delete') {
       deleteTemplate()
-      notify('已删除模板。')
+      notify(t('deleted'))
     }
   } catch (e) {
     notify(message(e), true)
@@ -126,8 +120,8 @@ async function save() {
     const bytes = await tasks.run('watermark', (ctx) =>
       tools.watermark.execute(entry.source, current.indices, current.settings, ctx.signal)
     )
-    saveBlob(pdfBlob(bytes), safeStem(entry.name.replace(/\.pdf$/i, '')) + '_水印.pdf')
-    notify('已生成带水印的 PDF。')
+    saveBlob(pdfBlob(bytes), safeStem(entry.name.replace(/\.pdf$/i, '')) + t('stampFile'))
+    notify(t('stampReady'))
   } catch (e) {
     notify(message(e), true)
   }
@@ -144,77 +138,79 @@ async function save() {
     aria-labelledby="stampHeading"
   >
     <div class="row">
-      <h2 id="stampHeading">添加水印</h2>
-      <button id="closeStamp" @click="ui.dialog = null">关闭</button>
+      <h2 id="stampHeading">{{ t('stamp') }}</h2>
+      <button id="closeStamp" @click="ui.dialog = null">{{ t('close') }}</button>
     </div>
     <div class="stampBody">
       <div>
         <div class="fields" id="stampFields">
           <label>
-            应用页码
+            {{ t('stampRange') }}
             <input id="stampRange" v-model="range" />
           </label>
           <label>
-            类型
+            {{ t('type') }}
             <select id="stampKind" v-model="kind">
-              <option value="text">文字水印</option>
-              <option value="image">图片水印</option>
+              <option value="text">{{ t('textStamp') }}</option>
+              <option value="image">{{ t('imageStamp') }}</option>
             </select>
           </label>
           <label class="textField" v-show="kind === 'text'">
-            水印文字
+            {{ t('stampText') }}
             <input id="stampText" v-model="settings.text" maxlength="100" />
           </label>
           <label class="textField" v-show="kind === 'text'">
-            字体
+            {{ t('font') }}
             <select id="stampFont" v-model="settings.font">
-              <option value="sans-serif">黑体</option>
-              <option value="serif">宋体</option>
-              <option value="monospace">等宽</option>
+              <option value="sans-serif">{{ t('sans') }}</option>
+              <option value="serif">{{ t('serif') }}</option>
+              <option value="monospace">{{ t('mono') }}</option>
             </select>
           </label>
           <label class="textField" v-show="kind === 'text'">
-            颜色
+            {{ t('color') }}
             <input type="color" id="stampColor" v-model="settings.color" />
           </label>
           <label id="imageField" :hidden="kind !== 'image'">
-            图片文件
+            {{ t('imageFile') }}
+            <span :title="image?.name">{{ image?.name || t('chooseImage') }}</span>
             <input
               id="stampImage"
+              :aria-label="t('chooseImage')"
               @change="chooseImage"
               type="file"
               accept="image/png,image/jpeg,image/webp"
             />
           </label>
           <label>
-            排布
+            {{ t('placement') }}
             <select id="stampLayout" v-model="settings.layout">
-              <option value="tile">平铺</option>
-              <option value="center">居中</option>
-              <option value="bottom">右下角</option>
+              <option value="tile">{{ t('tile') }}</option>
+              <option value="center">{{ t('center') }}</option>
+              <option value="bottom">{{ t('bottom') }}</option>
             </select>
           </label>
           <label>
-            <span id="sizeLabel">{{ kind === 'text' ? '字号（磅）' : '图片大小（6–200）' }}</span>
+            <span id="sizeLabel">{{ kind === 'text' ? t('fontSize') : t('imageSize') }}</span>
             <input type="number" id="stampSize" v-model.number="settings.size" min="6" max="200" />
           </label>
           <label>
-            不透明度（%）
+            {{ t('opacity') }}
             <input type="number" id="stampOpacity" v-model.number="settings.opacity" min="1" max="100" />
           </label>
           <label>
-            角度（°）
+            {{ t('angle') }}
             <input type="number" id="stampAngle" v-model.number="settings.angle" min="-180" max="180" />
           </label>
         </div>
         <div class="bar">
           <button id="rememberStamp" :disabled="kind !== 'text'" @click="templateAction('save')">
-            保存文字模板
+            {{ t('remember') }}
           </button>
-          <button id="restoreStamp" @click="templateAction('restore')">读取模板</button>
-          <button id="forgetStamp" @click="templateAction('delete')">删除模板</button>
+          <button id="restoreStamp" @click="templateAction('restore')">{{ t('restore') }}</button>
+          <button id="forgetStamp" @click="templateAction('delete')">{{ t('forget') }}</button>
         </div>
-        <small>模板只保存在本浏览器，包含水印文字和样式。水印不能替代脱敏。</small>
+        <small>{{ t('presetHint') }}</small>
       </div>
       <div id="stampView" ref="view"></div>
     </div>
@@ -222,7 +218,7 @@ async function save() {
     <div class="feedback" id="stampStatus" :class="{ error }" role="status">{{ feedback }}</div>
     <div class="bar">
       <button id="stampSave" @click="save" :disabled="!snapshot || tasks.busy" class="main">
-        下载带水印的 PDF
+        {{ t('stampSave') }}
       </button>
     </div>
   </dialog>

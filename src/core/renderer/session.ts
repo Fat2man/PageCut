@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 type Session = { promise: Promise<PDFDocumentProxy>; destroy(): Promise<void> }
 type Renderer = (data: Uint8Array) => Session
@@ -6,7 +7,7 @@ let renderer: Promise<Renderer> | undefined
 async function loadRenderer(): Promise<Renderer> {
   const assets: Record<string, string> = JSON.parse(document.getElementById('assets')!.textContent!)
   async function unpack(name: string) {
-    if (!Object.hasOwn(assets, name)) throw Error('缺少预览资源')
+    if (!Object.hasOwn(assets, name)) throw Error(t('resource'))
     const bytes = Uint8Array.from(atob(assets[name]), (c) => c.charCodeAt(0))
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
     return new Uint8Array(await new Response(stream).arrayBuffer())

@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 export interface TaskContext {
   signal: AbortSignal
   checkpoint(): void
@@ -29,7 +30,7 @@ export class TaskManager {
     this.active.abort()
   }
   async run<T>(name: string, work: (ctx: TaskContext) => Promise<T>): Promise<T> {
-    if (this.active) throw Error('请等待当前任务结束。')
+    if (this.active) throw Error(t('busy'))
     this.active = new AbortController()
     const { signal } = this.active
     const checkpoint = () => signal.throwIfAborted()
@@ -58,5 +59,5 @@ export class TaskManager {
   }
 }
 export function message(error: unknown) {
-  return error instanceof Error ? error.message : '处理失败，请重试。'
+  return error instanceof Error ? error.message : t('failed')
 }

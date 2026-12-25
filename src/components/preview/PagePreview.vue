@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue'
 import { usePreviewDocument } from '@/composables/usePreviewDocument'
 import { documentBytes } from '@/core/pdf/document'
@@ -30,21 +31,16 @@ const total = computed(() => docs.inspection?.total ?? docs.active.total)
 const invalid = computed(() => !editor.splitting && !!docs.active.error)
 const selected = computed(() => new Set(editor.splitting ? editor.marks : docs.active.indices))
 const order = computed(() => docs.active.history.at(-1)?.pages)
-const previewName = computed(() => (docs.inspection ? '合并结果' : docs.merging ? docs.active.name : ''))
+const previewName = computed(() =>
+  docs.inspection ? t('mergedResult') : docs.merging ? docs.active.name : ''
+)
 const hint = computed(() => {
-  if (failed.value)
-    return docs.inspection ? '预览不可用，仍可合并下载。' : '预览不可用，仍可输入页码下载 PDF。'
-  if (!loaded.value) return '正在加载页面预览…'
-  if (docs.inspection) return '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
-  if (editor.splitting)
-    return editor.splitMode === 'cuts'
-      ? '点击页面在其后切分，再次点击取消。点击放大镜查看大图。'
-      : '高亮显示当前文件包含的原页。点击页面放大。'
-  if (invalid.value) return '请先修正或清空页码，再点选页面。'
-  return (
-    '单击选页，Shift 连选，双击放大。' +
-    (docs.merging || total.value === 1 ? '' : '拖动缩略图排序，或点击右下角手柄指定位置。')
-  )
+  if (failed.value) return docs.inspection ? t('mergeFallback') : t('fallback')
+  if (!loaded.value) return t('previewLoading')
+  if (docs.inspection) return t('readOnly')
+  if (editor.splitting) return editor.splitMode === 'cuts' ? t('cutHint') : t('partHint')
+  if (invalid.value) return t('fixRange')
+  return t('previewIntro') + (docs.merging || total.value === 1 ? '' : t('dragHint'))
 })
 let drawing: ReturnType<typeof thumbnails> | undefined
 let sorting: ReturnType<typeof bindPageOrder> | undefined
@@ -141,16 +137,16 @@ watch(
     })
     const ready = (async () => {
       const data = inspection ? inspection.data.slice() : await documentBytes(entry)
-      if (disposed) throw Error('预览已关闭')
+      if (disposed) throw Error(t('closed'))
       session = await openSession(data)
       if (disposed) {
         // 旧文件可能恰好在 Worker 建立时被替换，销毁时的拒绝也需要消费。
         session.promise.catch(() => {})
         await session.destroy()
-        throw Error('预览已关闭')
+        throw Error(t('closed'))
       }
       const doc = await session.promise
-      if (doc.numPages !== total.value) throw Error('页数不一致')
+      if (doc.numPages !== total.value) throw Error(t('wrongCount'))
       return doc
     })()
     previewReady.value = ready
@@ -200,7 +196,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="canvasPane" role="region" aria-label="文档预览">
+  <div class="canvasPane" role="region" :aria-label="t('documentPreview')">
     <div class="row" id="tools">
       <button
         id="expand"
@@ -209,11 +205,11 @@ onBeforeUnmount(() => {
         aria-controls="preview"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        页面预览
+        {{ t('preview') }}
         <span id="previewName">{{ previewName }}</span>
       </button>
       <form class="row" id="jump" @submit.prevent="locate(number - 1)" :hidden="!loaded || !editor.expanded">
-        <label for="pageNumber">跳至</label>
+        <label for="pageNumber">{{ t('jump') }}</label>
         <input
           id="pageNumber"
           v-model.number="number"
@@ -221,10 +217,10 @@ onBeforeUnmount(() => {
           type="number"
           min="1"
           required
-          aria-label="目标页码"
+          :aria-label="t('jumpTarget')"
         />
-        页
-        <button>定位</button>
+        {{ t('jumpSuffix') }}
+        <button>{{ t('go') }}</button>
       </form>
     </div>
     <div
@@ -233,17 +229,17 @@ onBeforeUnmount(() => {
       :hidden="!!docs.inspection || editor.splitting"
       class="bar"
       role="group"
-      aria-label="快捷选页"
+      :aria-label="t('shortcuts')"
     >
-      <button data-choice="all">全选</button>
-      <button data-choice="odd">奇数页</button>
-      <button data-choice="even">偶数页</button>
-      <button data-choice="invert">反选</button>
-      <button data-choice="reverse" title="倒序排列已选页，未选择时倒序全选">倒序</button>
-      <button data-choice="clear">清空</button>
+      <button data-choice="all">{{ t('all') }}</button>
+      <button data-choice="odd">{{ t('odd') }}</button>
+      <button data-choice="even">{{ t('even') }}</button>
+      <button data-choice="invert">{{ t('invert') }}</button>
+      <button data-choice="reverse" :title="t('reverseHint')">{{ t('reverse') }}</button>
+      <button data-choice="clear">{{ t('clear') }}</button>
       <label id="groupOption" hidden>
         <input type="checkbox" id="groupMove" v-model="editor.grouped" />
-        成组移动已选页
+        {{ t('group') }}
       </label>
     </div>
     <div id="preview" :hidden="!editor.expanded" :style="{ minHeight: minHeight + 'px' }">
@@ -251,7 +247,7 @@ onBeforeUnmount(() => {
       <div
         id="grid"
         role="group"
-        aria-label="页面缩略图"
+        :aria-label="t('thumbnails')"
         ref="grid"
         :hidden="!loaded"
         :class="{ splitting: editor.splitting, cutting: editor.splitting && editor.splitMode === 'cuts' }"
@@ -273,17 +269,17 @@ onBeforeUnmount(() => {
     <dialog id="moveDialog" aria-labelledby="moveTitle">
       <form id="moveForm">
         <div class="row">
-          <strong id="moveTitle">移动页面</strong>
-          <button type="button" id="closeMove">取消</button>
+          <strong id="moveTitle">{{ t('move') }}</strong>
+          <button type="button" id="closeMove">{{ t('cancel') }}</button>
         </div>
         <div class="fields">
           <label>
-            移动后的起始页码
+            {{ t('position') }}
             <input id="movePosition" type="number" min="1" required />
           </label>
         </div>
         <small id="moveHint"></small>
-        <button class="main">确认移动</button>
+        <button class="main">{{ t('moveConfirm') }}</button>
       </form>
     </dialog>
   </div>
@@ -296,21 +292,21 @@ onBeforeUnmount(() => {
     aria-labelledby="viewerTitle"
   >
     <div class="row">
-      <strong id="viewerTitle">第 {{ current + 1 }} 页 / 共 {{ total }} 页</strong>
-      <button id="closeViewer" @click="viewer?.close()">关闭</button>
+      <strong id="viewerTitle">{{ t('viewerTitle', { page: current + 1, total }) }}</strong>
+      <button id="closeViewer" @click="viewer?.close()">{{ t('close') }}</button>
     </div>
-    <div id="large" ref="large"></div>
+    <div id="large" :data-loading="t('loading')" :data-error="t('thumbFail')" ref="large"></div>
     <div class="row">
-      <button id="prev" :disabled="!current" @click="zoom(current - 1)">上一页</button>
+      <button id="prev" :disabled="!current" @click="zoom(current - 1)">{{ t('previous') }}</button>
       <button
         id="pick"
         :hidden="!!docs.inspection || editor.splitting"
         :disabled="invalid"
         @click="toggle(current)"
       >
-        {{ selected.has(current) ? '取消选择' : '选择此页' }}
+        {{ selected.has(current) ? t('deselect') : t('pick') }}
       </button>
-      <button id="next" :disabled="current === total - 1" @click="zoom(current + 1)">下一页</button>
+      <button id="next" :disabled="current === total - 1" @click="zoom(current + 1)">{{ t('next') }}</button>
     </div>
   </dialog>
 </template>

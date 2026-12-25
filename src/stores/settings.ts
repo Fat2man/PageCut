@@ -1,8 +1,10 @@
+import type { Locale } from '@/locales'
 import { defineStore } from 'pinia'
 
 export type Dialog = 'keys' | 'leave' | 'license' | 'help' | 'toImages' | 'toStamp' | 'batchButton'
 export const useSettings = defineStore('settings', {
   state: () => ({
+    language: 'en-US' as Locale,
     layout: 'grid' as 'grid' | 'list',
     dialog: null as Dialog | null,
     photos: false,

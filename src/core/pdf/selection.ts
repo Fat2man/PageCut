@@ -1,13 +1,13 @@
+import { t } from '@/locales'
 export function selection(value: string, total: number) {
   const pages = new Set<number>()
   for (const part of value.split(/[,，]/)) {
     const m = part.trim().match(/^(\d+)(?:\s*[-–—至]\s*(\d+))?$/)
-    if (!m) throw Error('请输入页码或范围，例如 1, 5-8, 12。')
+    if (!m) throw Error(t('invalidRange'))
     const start = Number(m[1]),
       end = Number(m[2] ?? m[1])
-    if (start < 1 || end > total || start > total || end < 1)
-      throw Error('页码必须在 1 到 ' + total + ' 之间。')
-    if (start > end) throw Error('起始页不能大于结束页。')
+    if (start < 1 || end > total || start > total || end < 1) throw Error(t('outOfBounds', { total }))
+    if (start > end) throw Error(t('reversed'))
     for (let i = start; i <= end; i++) pages.add(i - 1)
   }
   return [...pages]
@@ -50,7 +50,7 @@ export function quickPages(total: number, current: number[], choice: string) {
     case 'clear':
       return []
     default:
-      throw Error('未知选页方式')
+      throw Error(t('unknownChoice'))
   }
 }
 

@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import { PDFDocument } from 'pdf-lib'
 import { parseRange } from './selection'
 
@@ -24,7 +25,7 @@ export interface DocumentEntry {
 let nextId = 0
 export function createEntry(source: PDFDocument, file: File | null, range: string): DocumentEntry {
   const total = source.getPageCount()
-  if (!total) throw Error('文件没有可用页面。')
+  if (!total) throw Error(t('emptyFile'))
   return {
     id: String(++nextId),
     file,

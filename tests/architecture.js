@@ -7,7 +7,7 @@ const { createEntry } = require('../src/core/pdf/document.ts')
 const { applyEdit } = require('../src/core/pdf/history.ts')
 const { runPipeline } = require('../src/features/workflow/pipeline.ts')
 const { tools, launchers } = require('../src/services/tools.ts')
-const { batchLabels, catalog } = require('../src/locales/zh-CN.ts')
+const { batchLabels, catalog } = require('../src/locales/catalog.ts')
 const { batchFile } = require('../src/features/batch/execute.ts')
 const { useDocuments } = require('../src/stores/documents.ts')
 const { Archive } = require('../src/services/archive.ts')
@@ -164,4 +164,20 @@ test('队列隔离失败，按原下标重试，取消后不再调度', async ()
     { name: 'AbortError' }
   )
   assert.deepEqual(phases, ['running', 'cancelled'])
+})
+
+test('中英文语言包键与插值参数一致，浏览器识别与显式偏好优先级稳定', () => {
+  const { languages, detectLocale } = require('../src/locales/index.ts')
+  const en = languages['en-US'], zh = languages['zh-CN']
+  const fields = text => (text.match(/\{\w+\}/g) ?? []).sort()
+  assert.deepEqual(Object.keys(zh).sort(),Object.keys(en).sort())
+  for (const key of Object.keys(zh)) {
+    assert.deepEqual(fields(zh[key]),fields(en[key]),key)
+    assert.doesNotMatch(en[key], /\p{Script=Han}/u,key)
+  }
+  assert.equal(detectLocale(null,'zh-Hans'),'zh-CN')
+  assert.equal(detectLocale(null,'de-DE'),'en-US')
+  assert.equal(detectLocale('invalid','en-GB'),'en-US')
+  assert.equal(detectLocale('en-US','zh-CN'),'en-US')
+  assert.equal(detectLocale('zh-CN','en-US'),'zh-CN')
 })

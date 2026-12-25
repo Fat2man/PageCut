@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 import * as PDFLib from 'pdf-lib'
 import { canvasBlob, imageCanvas } from './canvas'
 import type { TaskContext } from '../task/manager'
@@ -11,9 +12,8 @@ export interface Layout {
 }
 export async function compose(files: File[], layout: Layout, task: TaskContext) {
   const margin = (layout.margin * 72) / 25.4
-  if (!Number.isFinite(margin) || layout.margin < 0 || layout.margin > 50)
-    throw Error('边距应在 0 至 50 毫米之间。')
-  if (!files.length) throw Error('请添加图片。')
+  if (!Number.isFinite(margin) || layout.margin < 0 || layout.margin > 50) throw Error(t('marginError'))
+  if (!files.length) throw Error(t('needImage'))
   const count = layout.paper === 'native' ? 1 : layout.perPage
   const doc = await PDFLib.PDFDocument.create()
   let page!: PDFLib.PDFPage,

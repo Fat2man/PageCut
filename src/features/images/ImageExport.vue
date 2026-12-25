@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { ref } from 'vue'
 import { vModal } from '@/app/modal'
 import { selection, fullRange } from '@/core/pdf/selection'
@@ -31,10 +32,9 @@ async function run(copy: boolean) {
   error.value = false
   try {
     const pages = selection(range.value, entry.total)
-    if (copy && (pages.length !== 1 || format.value !== 'png'))
-      throw Error('复制时请选择一页并使用 PNG 格式。')
+    if (copy && (pages.length !== 1 || format.value !== 'png')) throw Error(t('copyHint'))
     if (format.value !== 'png' && !(quality.value >= 1 && quality.value <= 100))
-      throw Error('图片质量须在 1 至 100 之间。')
+      throw Error(t('qualityError'))
     const prefix = safeStem(entry.name.replace(/\.pdf$/i, ''))
     const long = layout.value === 'long'
     await tasks.run('imageExport', async (ctx) => {
@@ -57,19 +57,19 @@ async function run(copy: boolean) {
               try {
                 await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
               } catch {
-                throw Error('浏览器不允许复制图片，请使用导出图片。')
+                throw Error(t('copyFail'))
               }
             } else if (archive) archive.add(name, new Uint8Array(await blob.arrayBuffer()))
             else saveBlob(blob, name)
           }
         )
-        if (archive) saveBlob(archive.finish(), prefix + '_图片.zip')
+        if (archive) saveBlob(archive.finish(), prefix + t('imagesZip'))
       } catch (e) {
         archive?.cancel()
         throw e
       }
     })
-    feedback.value = copy ? '已复制到剪贴板。' : '导出完成，请查看浏览器下载记录。'
+    feedback.value = copy ? t('copied') : t('exported')
   } catch (e) {
     feedback.value = message(e)
     error.value = true
@@ -86,16 +86,16 @@ async function run(copy: boolean) {
     aria-labelledby="exportTitle"
   >
     <div class="row">
-      <h2 id="exportTitle">PDF 转图片</h2>
-      <button id="closeImages" :disabled="tasks.busy" @click="ui.dialog = null">关闭</button>
+      <h2 id="exportTitle">{{ t('images') }}</h2>
+      <button id="closeImages" :disabled="tasks.busy" @click="ui.dialog = null">{{ t('close') }}</button>
     </div>
     <div class="fields" :inert="tasks.busy">
       <label>
-        导出页码
+        {{ t('imageRange') }}
         <input id="imageRange" v-model="range" />
       </label>
       <label>
-        图片格式
+        {{ t('format') }}
         <select id="imageFormat" v-model="format">
           <option value="png">PNG</option>
           <option value="jpeg">JPG</option>
@@ -103,7 +103,7 @@ async function run(copy: boolean) {
         </select>
       </label>
       <label>
-        分辨率
+        {{ t('resolution') }}
         <select id="imageDpi" v-model.number="dpi">
           <option>72</option>
           <option>144</option>
@@ -112,7 +112,7 @@ async function run(copy: boolean) {
         </select>
       </label>
       <label>
-        质量（%）
+        {{ t('quality') }}
         <input
           id="imageQuality"
           v-model.number="quality"
@@ -123,20 +123,22 @@ async function run(copy: boolean) {
         />
       </label>
       <label>
-        导出方式
+        {{ t('output') }}
         <select id="imageLayout" v-model="layout">
-          <option value="pages">每页一张</option>
-          <option value="long">纵向拼接长图</option>
+          <option value="pages">{{ t('separate') }}</option>
+          <option value="long">{{ t('long') }}</option>
         </select>
       </label>
     </div>
-    <small>按页码顺序导出。多张图片将打包为 ZIP，PNG 使用无损编码。复制仅支持单页 PNG。</small>
+    <small>{{ t('exportHelp') }}</small>
     <div id="imageStatus" :class="{ error }" class="feedback" role="status">
-      {{ tasks.busy ? '正在转换 ' + tasks.state.completed + ' / ' + tasks.state.total : feedback }}
+      {{ tasks.busy ? t('converting', { done: tasks.state.completed, total: tasks.state.total }) : feedback }}
     </div>
     <div class="bar">
-      <button id="copyImage" @click="run(true)" :disabled="tasks.busy">复制单页</button>
-      <button id="exportImage" @click="run(false)" :disabled="tasks.busy" class="main">导出图片</button>
+      <button id="copyImage" @click="run(true)" :disabled="tasks.busy">{{ t('copy') }}</button>
+      <button id="exportImage" @click="run(false)" :disabled="tasks.busy" class="main">
+        {{ t('exportImages') }}
+      </button>
     </div>
   </dialog>
 </template>

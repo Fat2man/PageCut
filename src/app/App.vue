@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { providePreviewDocument } from '@/composables/usePreviewDocument'
 import Workspace from '@/views/Workspace.vue'
@@ -27,14 +28,14 @@ const pictures = ref<InstanceType<typeof Pictures>>()
 const home = computed(() => !ui.photos && !docs.entries.length)
 const title = computed(() =>
   home.value
-    ? '本地 PDF 工具箱'
+    ? t('homeTitle')
     : ui.photos
-      ? '图片转 PDF'
+      ? t('compose')
       : docs.merging
-        ? '合并 PDF'
+        ? t('merge')
         : editor.splitting
-          ? '拆分 PDF'
-          : '提取 PDF 页面'
+          ? t('split')
+          : t('extractTitle')
 )
 let requested: Launch | undefined
 function choose(tool?: Launch) {
@@ -58,13 +59,13 @@ async function open(files: File[], tool?: Launch) {
   if (!files.length || tasks.busy) return
   if (!tool && home.value && files.some((f) => f.type.startsWith('image/'))) {
     if (files.every((f) => f.type.startsWith('image/'))) return pictures.value?.add(files)
-    return ui.notify('请分别打开 PDF 和图片。图片可先转为 PDF 再合并。', true)
+    return ui.notify(t('mixedFiles'), true)
   }
   if (!(await docs.add(files))) return
   editor.splitting = tool === 'splitTab'
   editor.expanded = true
-  if (tool === 'merge' && !docs.merging) ui.notify('已打开一份 PDF，点击「添加 PDF」继续合并。')
-  if (tool === 'organize') ui.notify('拖动缩略图排序，或选中要旋转、删除的页面。')
+  if (tool === 'merge' && !docs.merging) ui.notify(t('mergeMore'))
+  if (tool === 'organize') ui.notify(t('organizeIntro'))
   if (tool === 'toStamp' || tool === 'toImages' || tool === 'batchButton') ui.dialog = tool
 }
 function picked() {
@@ -107,14 +108,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <a class="skip" href="#workspace">跳至工作区</a>
+  <a class="skip" href="#workspace">{{ t('skip') }}</a>
   <header>
     <div class="topbar">
       <div class="brand">
         <span style="display: contents" v-html="logo"></span>
         PageCut
       </div>
-      <nav aria-label="当前位置">
+      <nav :aria-label="t('breadcrumb')">
         <span class="divider"></span>
         <button id="home" @click="goHome">
           <svg viewBox="0 0 24 24">
@@ -123,17 +124,29 @@ onBeforeUnmount(() => {
             <rect x="3" y="14" width="7" height="7" rx="1.5" />
             <rect x="14" y="14" width="7" height="7" rx="1.5" />
           </svg>
-          工作台
+          {{ t('workspace') }}
         </button>
         <h1 id="title">{{ title }}</h1>
       </nav>
       <div class="utilities">
         <span class="local">
           <i></i>
-          本地处理
+          {{ t('local') }}
         </span>
         <span class="divider"></span>
-        <button id="keys" @click="ui.dialog = 'keys'" aria-label="键盘快捷键" title="键盘快捷键">
+        <label class="languagePicker">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" />
+            <ellipse cx="12" cy="12" rx="4" ry="9" />
+            <path d="M3 12h18" />
+          </svg>
+          <select id="language" v-model="ui.language" :aria-label="t('language')" :disabled="tasks.busy">
+            <option lang="en" value="en-US">English</option>
+            <option lang="zh-CN" value="zh-CN">简体中文</option>
+          </select>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+        </label>
+        <button id="keys" @click="ui.dialog = 'keys'" :aria-label="t('keys')" :title="t('keys')">
           <svg viewBox="0 0 24 24">
             <rect x="2" y="5" width="20" height="14" rx="3" />
             <path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15h8" />
@@ -144,7 +157,7 @@ onBeforeUnmount(() => {
             <circle cx="12" cy="12" r="9" />
             <path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01" />
           </svg>
-          使用帮助
+          {{ t('help') }}
         </button>
       </div>
     </div>
@@ -172,9 +185,9 @@ onBeforeUnmount(() => {
           <rect x="5" y="10" width="14" height="11" rx="3" />
           <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
         </svg>
-        文件仅在此设备上处理，不会上传
+        {{ t('privacy') }}
       </span>
-      <button id="license" @click="ui.dialog = 'license'">开源许可 · MIT</button>
+      <button id="license" @click="ui.dialog = 'license'">{{ t('license') }}</button>
     </div>
   </footer>
   <HelpDialogs @reset="reset" />

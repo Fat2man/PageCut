@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { t } from '@/locales'
 defineProps<{ index: number; original: number; selected: boolean; readonly: boolean }>()
 const emit = defineEmits<{ select: [event: MouseEvent]; zoom: [] }>()
 </script>
@@ -7,18 +8,18 @@ const emit = defineEmits<{ select: [event: MouseEvent]; zoom: [] }>()
   <div class="tile" :data-index="index">
     <button
       class="thumb"
-      :aria-label="'第 ' + (index + 1) + ' 页'"
+      :aria-label="t('pageNo', { page: index + 1 })"
       :aria-pressed="readonly ? undefined : selected"
       @click="emit('select', $event)"
     >
-      <span class="sheet">加载中…</span>
-      <span class="number">{{ index + 1 }}</span>
-      <span v-if="original !== index" class="originalPage">原 {{ original + 1 }}</span>
+      <span class="sheet" :data-loading="t('loading')" :data-error="t('thumbFail')"></span>
+      <span class="number" :data-cut="t('cut')">{{ index + 1 }}</span>
+      <span v-if="original !== index" class="originalPage">{{ t('orig', { page: original + 1 }) }}</span>
     </button>
     <button
       class="pageGrip"
-      :title="'拖动排序或点击移动第 ' + (index + 1) + ' 页'"
-      :aria-label="'移动第 ' + (index + 1) + ' 页'"
+      :title="t('grip', { page: index + 1 })"
+      :aria-label="t('movePage', { page: index + 1 })"
       type="button"
       aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+Home Alt+End"
     >
@@ -29,8 +30,8 @@ const emit = defineEmits<{ select: [event: MouseEvent]; zoom: [] }>()
     <button
       class="zoom"
       :hidden="readonly"
-      :title="'放大第 ' + (index + 1) + ' 页'"
-      :aria-label="'放大第 ' + (index + 1) + ' 页'"
+      :title="t('zoom', { page: index + 1 })"
+      :aria-label="t('zoom', { page: index + 1 })"
       @click="emit('zoom')"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">

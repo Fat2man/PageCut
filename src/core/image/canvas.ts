@@ -1,3 +1,4 @@
+import { t } from '@/locales'
 // Decode through the browser to honour EXIF orientation, including WebP sources.
 export async function imageCanvas(file: File) {
   const bitmap = await createImageBitmap(file)
@@ -17,7 +18,7 @@ export function canvasBlob(canvas: HTMLCanvasElement, type = 'image/png', qualit
     canvas.toBlob(
       (blob) => {
         if (blob && blob.type === type) resolve(blob)
-        else reject(Error('图片过大或浏览器不支持该格式，请降低分辨率或更换格式。'))
+        else reject(Error(t('canvasFail')))
       },
       type,
       quality
@@ -27,7 +28,7 @@ export function canvasBlob(canvas: HTMLCanvasElement, type = 'image/png', qualit
 
 export function makeCanvas(width: number, height: number) {
   if (!(width > 0 && height > 0) || width > 32767 || height > 32767 || width * height > 40000000)
-    throw Error('图片尺寸超限，请降低分辨率、减少拼接页数或分开导出。')
+    throw Error(t('tooLarge'))
   const canvas = document.createElement('canvas')
   canvas.width = Math.ceil(width)
   canvas.height = Math.ceil(height)

@@ -313,7 +313,7 @@ button:disabled {
   cursor: pointer;
 }
 .cutting .thumb[aria-pressed='true'] .number::after {
-  content: ' · 切分';
+  content: ' · ' attr(data-cut);
   font-size: 12px;
 }
 #packing progress {

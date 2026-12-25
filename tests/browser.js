@@ -31,7 +31,7 @@ async function downloaded(page, button = '#save') {
 test('断网单文件预览、选页、翻页、导出和回退', async t => {
   const browser = await chromium.launch({ channel: process.env.PAGECUT_BROWSER || 'chrome' })
   t.after(() => browser.close())
-  const page = await browser.newPage({ offline: true })
+  const page = await browser.newPage({ offline: true, locale: 'zh-CN' })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('request', req => {
@@ -103,7 +103,7 @@ test('断网单文件预览、选页、翻页、导出和回退', async t => {
 test('断网合并、多文件排序、独立页码、成品预览及回到提取模式', async t => {
   const browser = await chromium.launch({ channel: process.env.PAGECUT_BROWSER || 'chrome' })
   t.after(() => browser.close())
-  const page = await browser.newPage({ offline: true })
+  const page = await browser.newPage({ offline: true, locale: 'zh-CN' })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.setDefaultTimeout(10000)
@@ -196,7 +196,7 @@ test('断网拆分、ZIP 文件逐页核验、书签定位和原提取选区保�
   const { PDFName, PDFString } = require('pdf-lib')
   const browser = await chromium.launch({ channel: process.env.PAGECUT_BROWSER || 'chrome' })
   t.after(() => browser.close())
-  const page = await browser.newPage({ offline: true })
+  const page = await browser.newPage({ offline: true, locale: 'zh-CN' })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   page.on('request', req => {

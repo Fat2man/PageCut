@@ -1255,3 +1255,207 @@ body:has(main [inert]:is(#start, #edit, #pictures):not([hidden])) header::after 
     animation: none !important;
   }
 }
+/* The picker is available on every workspace and does not remount the editor. */
+.languagePicker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: #41555b;
+  flex: none;
+}
+.languagePicker select {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 14px;
+  color: inherit;
+  cursor: pointer;
+  padding: 8px 23px 8px 26px;
+  border-radius: 8px;
+}
+.languagePicker select:hover {
+  background: #edf3f2;
+}
+#imageField {
+  position: relative;
+}
+#imageField span {
+  display: block;
+  margin-top: 5px;
+  padding: 9px;
+  height: 42px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--green);
+}
+#imageField:focus-within span {
+  outline: 2px solid var(--green);
+}
+#stampImage {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.languagePicker svg {
+  position: absolute;
+  left: 5px;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.languagePicker svg:last-child {
+  left: auto;
+  right: 4px;
+  width: 14px;
+}
+:is(.sheet, #large):empty::after {
+  content: attr(data-loading);
+}
+:is(.sheet, #large)[data-failed]:empty::after {
+  content: attr(data-error);
+}
+:lang(en) .welcome h1 {
+  letter-spacing: -1.4px;
+}
+:lang(en) #tasks button,
+:lang(en) #editPages button {
+  font-size: 13px;
+  gap: 5px;
+}
+:lang(en) .toolLabel small {
+  line-height: 1.45;
+}
+:lang(en) .tool {
+  justify-content: flex-start;
+}
+:lang(en) #quick button {
+  padding-inline: 8px;
+}
+:lang(en) #splitFields select {
+  font-size: 13px;
+}
+:lang(en) #stamp .fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+:lang(en) .originalPage {
+  bottom: 33px;
+  left: 5px;
+  background: #eaf5f1;
+  color: #106b58;
+  padding: 0 4px;
+  border-radius: 4px;
+}
+:lang(en) #parts li {
+  gap: 0;
+}
+:lang(en) #parts span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  .utilities .local,
+  .utilities .divider {
+    display: none;
+  }
+  .utilities {
+    gap: 2px;
+  }
+}
+@media (max-width: 680px) {
+  .languagePicker select {
+    font-size: 13px;
+  }
+  :lang(en) .welcome h1 {
+    font-size: 23px;
+  }
+  :lang(en) #drop .folderArt {
+    top: 15%;
+    height: 48%;
+    width: 45%;
+  }
+  :lang(en) .openActions button {
+    font-size: 13px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+  :lang(en) .toolLabel strong {
+    font-size: 14px;
+  }
+  :lang(en) #photos button {
+    font-size: 11px;
+  }
+  :lang(en) .footbar {
+    gap: 12px;
+  }
+  :lang(en) .footbar span {
+    max-width: 60%;
+  }
+  :lang(en) #mergeActions .actions {
+    flex-wrap: wrap;
+  }
+  :lang(en) #mergeActions button {
+    white-space: normal;
+  }
+  :lang(en) .entry .actions {
+    flex-wrap: wrap;
+  }
+  :lang(en) #mode {
+    min-width: 0;
+    max-width: 100%;
+  }
+  :lang(en) .panel .row {
+    flex-wrap: wrap;
+  }
+  :lang(en) .toolDialog .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 510px) {
+  body:has(.editing) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  body:has(.editing) nav .divider {
+    display: none;
+  }
+  :lang(en) #fileHeader .actions {
+    flex-wrap: wrap;
+  }
+  :lang(en) #editPages button {
+    font-size: 12px;
+  }
+  :lang(en) .entry {
+    grid-template-columns: 30px minmax(0, 1fr);
+  }
+  :lang(en) #keyHelp dl {
+    font-size: 12px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 370px) {
+  #home svg,
+  #help svg,
+  .languagePicker svg:first-child {
+    display: none;
+  }
+  .languagePicker select {
+    padding-left: 6px;
+  }
+  :lang(en) .openActions svg,
+  :lang(en) #editPages svg {
+    display: none;
+  }
+  :lang(en) .toolDialog .fields {
+    grid-template-columns: 1fr;
+  }
+  :lang(en) #tasks svg {
+    display: none;
+  }
+}
