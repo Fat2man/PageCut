@@ -1,0 +1,167 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { PDFDocument } = require('pdf-lib')
+const { createPinia, setActivePinia } = require('pinia')
+const { TaskManager } = require('../src/core/task/manager.ts')
+const { createEntry } = require('../src/core/pdf/document.ts')
+const { applyEdit } = require('../src/core/pdf/history.ts')
+const { runPipeline } = require('../src/features/workflow/pipeline.ts')
+const { tools, launchers } = require('../src/services/tools.ts')
+const { batchLabels, catalog } = require('../src/locales/zh-CN.ts')
+const { batchFile } = require('../src/features/batch/execute.ts')
+const { useDocuments } = require('../src/stores/documents.ts')
+const { Archive } = require('../src/services/archive.ts')
+const { unzipSync } = require('fflate')
+
+async function fixture() {
+  const pdf = await PDFDocument.create()
+  for (let i = 1; i <= 4; i++) pdf.addPage([300 + i, 500])
+  return createEntry(pdf, null, '3, 1')
+}
+
+test('任务互斥，取消清理结束后才可重入，过期进度不覆盖新任务', async () => {
+  const tasks = new TaskManager()
+  let old
+  const first = tasks.run('first', async (ctx) => {
+    old = ctx
+    await ctx.yield()
+  })
+  tasks.cancel()
+  assert.equal(tasks.state.phase, 'stopping')
+  await assert.rejects(
+    tasks.run('second', async () => {}),
+    /等待/
+  )
+  await assert.rejects(first, { name: 'AbortError' })
+  assert.equal(tasks.state.phase, 'cancelled')
+  await tasks.run('third', async (ctx) => {
+    ctx.progress(1, 2)
+    old.progress(8, 9)
+    assert.equal(tasks.state.completed, 1)
+  })
+  assert.equal(tasks.state.phase, 'done')
+  await assert.rejects(
+    tasks.run('test', async () => {
+      throw Error('test')
+    })
+  )
+  assert.equal(tasks.state.phase, 'failed')
+})
+
+test('编辑历史脱离 DOM 和 Vue 运行，撤销恢复原文档与选区', async () => {
+  const source = await fixture()
+  assert.ok(!('row' in source))
+  const deleted = await applyEdit(source, 'delete')
+  assert.equal(deleted.total, 2)
+  assert.equal(source.source.getPageCount(), 4)
+  const original = await applyEdit(deleted, 'undo')
+  assert.equal(original.source, source.original)
+  assert.equal(original.range, '3, 1')
+  await assert.rejects(applyEdit(source, { order: [0, 1, 2, 2] }), /无效/)
+})
+
+test('Pinia 工作区之间相互隔离且保持 PDFDocument 对象身份', async () => {
+  const entry = await fixture()
+  setActivePinia(createPinia())
+  const a = useDocuments()
+  a.arrange([entry])
+  setActivePinia(createPinia())
+  const b = useDocuments()
+  assert.equal(a.active.source, entry.source)
+  assert.equal(b.entries.length, 0)
+})
+
+test('批量能力声明与注册一致，单文件和批量共用提取算法', async () => {
+  assert.deepEqual(catalog.map((item) => item[0]).sort(), Object.keys(launchers).sort())
+  const ids = Object.keys(tools)
+    .filter((id) => tools[id].batch)
+    .sort()
+  assert.deepEqual(ids, Object.keys(batchLabels).sort())
+  const entry = await fixture()
+  const task = new TaskManager()
+  const result = await task.run('extract', (ctx) =>
+    batchFile(entry, 0, { action: 'extract', rule: 'current', prefix: '文档' }, ctx)
+  )
+  const bytes = result.files.get('文档_001.pdf')
+  const doc = await PDFDocument.load(bytes)
+  assert.deepEqual(
+    doc.getPages().map((p) => p.getWidth()),
+    [303, 301]
+  )
+})
+
+test('单文档工作流按上一步输出解释页码，拒绝不支持的分支', async () => {
+  const entry = await fixture()
+  const task = new TaskManager()
+  const result = await task.run('pipeline', (ctx) =>
+    runPipeline(
+      entry,
+      [{ tool: 'extract', range: '4,1-2' }, { tool: 'extract', range: '2,1' }, { tool: 'compress' }],
+      ctx
+    )
+  )
+  assert.deepEqual(
+    result.source.getPages().map((p) => p.getWidth()),
+    [301, 304]
+  )
+  assert.equal(task.state.completed, 3)
+  assert.equal(entry.source.getPageCount(), 4)
+  await assert.rejects(
+    task.run('pipeline', (ctx) => runPipeline(entry, [{ tool: 'merge' }], ctx)),
+    /不支持/
+  )
+})
+
+test('共享归档服务保留中文文件名及字节', async () => {
+  const zip = new Archive()
+  zip.add('档案_001.pdf', Uint8Array.of(1, 2, 3))
+  const files = unzipSync(new Uint8Array(await zip.finish().arrayBuffer()))
+  assert.deepEqual([...files['档案_001.pdf']], [1, 2, 3])
+})
+
+test('队列隔离失败，按原下标重试，取消后不再调度', async () => {
+  const { runQueue } = require('../src/core/task/queue.ts')
+  const tasks = new TaskManager()
+  const done = [],
+    failed = []
+  await tasks.run('batch', (ctx) =>
+    runQueue(
+      [0, 1, 2],
+      ctx,
+      async (i) => {
+        if (i === 1) throw Error('单项失败')
+        return i
+      },
+      (event) => {
+        if (event.phase === 'done') done.push(event.index)
+        if (event.phase === 'failed') failed.push(event.index)
+      }
+    )
+  )
+  assert.deepEqual(done, [0, 2])
+  assert.deepEqual(failed, [1])
+  await tasks.run('retry', (ctx) =>
+    runQueue(
+      failed,
+      ctx,
+      async (i) => i,
+      (event) => {
+        if (event.phase === 'done') done.push(event.index)
+      }
+    )
+  )
+  assert.deepEqual(done, [0, 2, 1])
+  const phases = []
+  await assert.rejects(
+    tasks.run('cancel', (ctx) =>
+      runQueue(
+        [0, 1],
+        ctx,
+        async () => tasks.cancel(),
+        (event) => phases.push(event.phase)
+      )
+    ),
+    { name: 'AbortError' }
+  )
+  assert.deepEqual(phases, ['running', 'cancelled'])
+})

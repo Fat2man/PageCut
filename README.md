@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/logo.svg" width="88" height="88" alt="">
+  <img src="src/assets/logo.svg" width="88" height="88" alt="">
 </p>
 <h1 align="center">PageCut</h1>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a></p>
@@ -148,23 +148,33 @@ For extraction, image export, and watermarks, select the first, last, odd, even,
 
 ## Development
 
-Use Node.js 22.13 or newer. PageCut uses vanilla HTML, CSS, and JavaScript, with pdf-lib for PDF generation, PDF.js for rendering, and fflate for ZIP archives.
+Use Node.js 22.13 or newer. PageCut Architecture 2.0 uses Vue 3, strict TypeScript, Pinia, and Vite. PDF generation, rendering, and ZIP export use pdf-lib, PDF.js, and fflate. These dependencies are bundled locally. End users only need the standalone HTML file.
 
 ```sh
 npm ci --ignore-scripts
+npm run dev
+```
+
+Use the local Vite URL during development. Stop the server or use another terminal for the release checks.
+
+```sh
 npm test
+npm run typecheck
 npm run build
 npm run test:browser
 ```
 
-The browser tests use a locally installed Chrome. Set `PAGECUT_BROWSER=msedge` to run them in Edge. They open the built HTML offline and inspect the downloaded PDFs, images, and ZIP files. For a manual smoke test, extract pages 50–80 from the sample, split the full sample into four parts using the ranges above, then merge the four parts and check the resulting 200 pages.
+`npm run build` checks types and produces [dist/PageCut.html](dist/PageCut.html). Open that file to check offline behavior. The root `index.html` is the development shell. The browser tests use a locally installed Chrome. Set `PAGECUT_BROWSER=msedge` to run them in Edge. They open the built HTML offline and inspect the downloaded PDFs, images, and ZIP files. For a manual smoke test, extract pages 50–80 from the sample, split the full sample into four parts using the ranges above, then merge the four parts and check the resulting 200 pages.
 
 | Path | Purpose |
 | --- | --- |
-| [src/](src/) | Page operations, previews, conversion, watermarks, batch jobs, and the app interface |
-| [src/workspace.js](src/workspace.js) and [src/workspace.css](src/workspace.css) | Tool catalogue, navigation, keyboard shortcuts, and responsive layout |
-| [src/folder.svg](src/folder.svg) | Local workspace artwork, bundled into the offline build |
-| [scripts/build.js](scripts/build.js) | Embeds the application, offline resources, and license notices |
+| [src/app](src/app/) and [src/views](src/views/) | Application entry point, workspace, and editor |
+| [src/core](src/core/) | PDF operations, image processing, renderer sessions, task coordination |
+| [src/stores](src/stores/) | Pinia stores for document, editor, task, and interface state |
+| [src/features](src/features/) and [src/components](src/components/) | Feature panels and shared Vue components |
+| [src/services/tools.ts](src/services/tools.ts) | Typed tool registry with batch and pipeline capabilities |
+| [src/assets](src/assets/) and [src/styles](src/styles/) | Inline artwork and styles |
+| [build](build/) and [vite.config.mts](vite.config.mts) | Offline packaging and Worker adaptation |
 | [dist/PageCut.html](dist/PageCut.html) | Standalone build. Edit the source files and rebuild to update it |
 | [tests/](tests/) | Unit and offline browser tests |
 | [docs/](docs/) | Screenshots |

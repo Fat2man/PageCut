@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/logo.svg" width="88" height="88" alt="">
+  <img src="src/assets/logo.svg" width="88" height="88" alt="">
 </p>
 <h1 align="center">PageCut</h1>
 <p align="center"><a href="README.md" lang="en">English</a> · <strong>简体中文</strong></p>
@@ -190,33 +190,27 @@ PageCut/
 ├── docs/                    # 首页与各功能的界面截图
 ├── dist/
 │   └── PageCut.html         # 可独立使用的单文件成品
-├── src/                     # 项目源代码
-│   ├── core.js              # PDF 核心处理逻辑
-│   ├── workspace.js         # 工具入口、工作台导航与快捷键
-│   ├── workspace.css        # 响应式布局与控件样式
-│   ├── folder.svg           # 内嵌工作台插画
-│   ├── preview.js           # 离线资源加载、缩略图和大图预览
-│   ├── page-order.js        # 页面拖拽、边缘滚动与精确移动
-│   ├── split.js             # 拆分计划、书签解析与命名
-│   ├── split-ui.js          # 拆分清单、单份下载与 ZIP 打包
-│   ├── pictures.js          # 图片排序、排版与 PDF 生成
-│   ├── raster.js            # PDF 转图片与长图拼接
-│   ├── watermark.js         # 水印图层、预览、模板及导出
-│   ├── batch.js             # 批量处理、失败重试与结果报告
-│   ├── ui.js                # 工作区、页面编辑、合并与下载
-│   ├── logo.svg             # README 和应用共用的标志
-│   └── index.template.html  # 页面模板
-├── scripts/                 # 构建脚本
-│   └── build.js
-└── tests/                   # 自动化测试
-    ├── test.js              # 页码、提取、拆分和合并测试
-    ├── browser.js           # 预览、提取、拆分和合并的离线测试
-    └── tools.js             # 页面编辑、图片互转、水印和批量测试
+├── index.html               # Vite 开发入口
+├── vite.config.mts          # 开发和构建配置
+├── build/                   # 单文件打包、PDF.js 离线资源与开源许可
+├── src/
+│   ├── app/                 # 应用入口与全局对话框
+│   ├── views/               # 工作台和文档编辑器
+│   ├── components/          # 通用组件、预览、页面拖动
+│   ├── composables/         # 应用实例内共享的预览资源
+│   ├── core/                # PDF、图片、渲染会话和任务调度
+│   ├── features/            # 功能面板、批量适配器和工作流内核
+│   ├── services/            # 工具注册、下载、打包、模板与命名
+│   ├── stores/              # 文档、编辑器、任务和界面状态
+│   ├── locales/             # 工具目录和批量任务文案
+│   ├── styles/              # 设计变量、组件与布局样式
+│   └── assets/              # 标志与插画
+└── tests/                   # 核心、架构与离线浏览器测试
 ```
 
 ## 开发
 
-项目使用原生 HTML、CSS 和 JavaScript，pdf-lib 负责生成 PDF，PDF.js 负责预览和书签解析，fflate 负责本地 ZIP 打包。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
+PageCut Architecture 2.0 使用 Vue 3、TypeScript 严格模式、Pinia 和 Vite。pdf-lib 负责生成 PDF，PDF.js 负责预览和书签解析，fflate 负责本地 ZIP 打包。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
 
 首次开发或 `package-lock.json` 变化后，按锁文件安装依赖。首次安装通常需要联网。
 
@@ -224,16 +218,17 @@ PageCut/
 npm ci --ignore-scripts
 ```
 
-修改 `src/` 下的源码后，运行测试并重新构建。
+运行 `npm run dev` 启动本地开发服务器。根目录的 `index.html` 供 Vite 开发使用。日常离线使用请打开 `dist/PageCut.html`。修改源码后，在独立终端运行以下检查。
 
 ```sh
 npm test
+npm run typecheck
 npm run build
 npm run test:browser
 ```
 
-- `npm test` 运行 [tests/test.js](tests/test.js)，验证页码规则、拆分与命名、200 页文档提取、顺序合并、空白页和正反面交叉合并。测试不会更新 HTML，也不覆盖浏览器交互。
-- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、PDF.js、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
+- `npm test` 运行 [核心测试](tests/test.js) 和 [架构测试](tests/architecture.js)，验证页码、拆分、合并、状态隔离、调度、取消、重试和流程执行。测试不会更新 HTML，也不覆盖浏览器交互。
+- `npm run build` 先执行类型检查，再通过 [Vite 单文件插件](build/singleFile.ts) 将 Logo、pdf-lib、PDF.js、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
 - `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML。测试覆盖预览、提取、拆分、合并、删除与旋转、快捷选页、图片互转、水印和批量处理，并重新读取实际下载的 PDF、图片与 ZIP。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
 
 预览资源、标准字体、字符映射和图像解码器按文件压缩嵌入，运行时按需解压。构建会将 PDF.js Worker 适配为经典 Worker，以支持直接打开本地 HTML。升级 PDF.js 后需重新验证断网预览与 Worker 释放。缩略图最多并发渲染两页，离开可视区域和预加载范围后释放画布。

@@ -1,0 +1,11 @@
+/* Shared shell and document surfaces. Everything ships in the offline build. */
+:root {
+  --ink: #192e32;
+  --muted: #63747c;
+  --green: #087964;
+  --line: #dfe6e7;
+  --soft: #eff5f3;
+  --elevation: 0 1px 3px #16393708, 0 5px 16px #16393705;
+  --shell: min(1160px, 91%);
+  --wide: min(1460px, 94%);
+}

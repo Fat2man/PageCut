@@ -1,0 +1,316 @@
+<script setup lang="ts">
+import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue'
+import { usePreviewDocument } from '@/composables/usePreviewDocument'
+import { documentBytes } from '@/core/pdf/document'
+import { pageMovePlan } from '@/core/pdf/history'
+import { togglePage, formatPages } from '@/core/pdf/selection'
+import { openSession } from '@/core/renderer/session'
+import { bindPageOrder } from './drag'
+import { thumbnails } from './thumbnails'
+import PageThumbnail from './PageThumbnail.vue'
+import { useDocuments } from '@/stores/documents'
+import { useTaskStore } from '@/stores/task'
+import { useEditor } from '@/stores/editor'
+
+const { ready: previewReady } = usePreviewDocument()
+const docs = useDocuments(),
+  tasks = useTaskStore(),
+  editor = useEditor()
+
+const grid = ref<HTMLElement>(),
+  viewer = ref<HTMLDialogElement>(),
+  large = ref<HTMLElement>()
+const current = ref(0),
+  number = ref(1),
+  loaded = ref(false),
+  failed = ref(false)
+const minHeight = ref(0),
+  generation = ref(0)
+const total = computed(() => docs.inspection?.total ?? docs.active.total)
+const invalid = computed(() => !editor.splitting && !!docs.active.error)
+const selected = computed(() => new Set(editor.splitting ? editor.marks : docs.active.indices))
+const order = computed(() => docs.active.history.at(-1)?.pages)
+const previewName = computed(() => (docs.inspection ? '合并结果' : docs.merging ? docs.active.name : ''))
+const hint = computed(() => {
+  if (failed.value)
+    return docs.inspection ? '预览不可用，仍可合并下载。' : '预览不可用，仍可输入页码下载 PDF。'
+  if (!loaded.value) return '正在加载页面预览…'
+  if (docs.inspection) return '合并结果仅供预览。点击页面放大，修改文件顺序或页码可重新生成。'
+  if (editor.splitting)
+    return editor.splitMode === 'cuts'
+      ? '点击页面在其后切分，再次点击取消。点击放大镜查看大图。'
+      : '高亮显示当前文件包含的原页。点击页面放大。'
+  if (invalid.value) return '请先修正或清空页码，再点选页面。'
+  return (
+    '单击选页，Shift 连选，双击放大。' +
+    (docs.merging || total.value === 1 ? '' : '拖动缩略图排序，或点击右下角手柄指定位置。')
+  )
+})
+let drawing: ReturnType<typeof thumbnails> | undefined
+let sorting: ReturnType<typeof bindPageOrder> | undefined
+let click: { index: number; range: string; anchor: number | null } | undefined
+
+function locate(index: number) {
+  const root = grid.value!
+  const tile = root.children[index]
+  if (!tile) return
+  root.scrollTop += tile.getBoundingClientRect().top - root.getBoundingClientRect().top - 12
+  number.value = index + 1
+}
+function quick(e: MouseEvent) {
+  const choice = (e.target as HTMLElement).dataset.choice
+  if (!choice) return
+  editor.anchor = null
+  docs.quick(choice)
+  if (docs.active.indices.length) locate(docs.active.indices[0])
+}
+function zoom(index: number) {
+  if (index < 0 || index >= total.value || !drawing) return
+  current.value = index
+  if (!viewer.value!.open) viewer.value!.showModal()
+  drawing.release(large.value!)
+  drawing.paint(large.value!, index, 1600)
+}
+function toggle(index: number, shift = false) {
+  if (invalid.value) return
+  docs.select(docs.active, formatPages(togglePage(selected.value, index, shift ? editor.anchor : null)))
+  editor.anchor = index
+}
+function select(index: number, event: MouseEvent) {
+  if (docs.inspection) return zoom(index)
+  if (editor.splitting) {
+    if (editor.splitMode === 'cuts') editor.cutRequest = { page: index + 1 }
+    else zoom(index)
+    return
+  }
+  if (event.detail === 2 && click?.index === index) {
+    docs.select(docs.active, click.range)
+    editor.anchor = click.anchor
+    return zoom(index)
+  }
+  click = { index, range: docs.active.range, anchor: editor.anchor }
+  toggle(index, event.shiftKey)
+}
+
+function move(moving: number[], gap: number, origin: number, focus: boolean) {
+  const plan = pageMovePlan(total.value, moving, gap)
+  if (!plan || tasks.busy || invalid.value || editor.splitting) return
+  const root = grid.value!
+  editor.navigation = {
+    index: plan.start,
+    focus,
+    top: root.getBoundingClientRect().top,
+    height: root.offsetHeight,
+    scroll: root.scrollTop,
+    windowY: window.scrollY
+  }
+  docs.edit({ ...plan, origin, focus, count: moving.length })
+}
+function updateSort() {
+  sorting?.update(!editor.splitting && !invalid.value, selected.value)
+}
+watch([selected, invalid, () => editor.splitting], updateSort, { flush: 'post' })
+watch(
+  () => editor.locator,
+  (request) => {
+    if (request) locate(request.page)
+  },
+  { flush: 'post' }
+)
+
+// 切换文档、重排或预览合并结果时销毁上一会话。异步返回只能渲染自己的那一代缩略图。
+watch(
+  [() => docs.active, () => docs.inspection, () => docs.merging],
+  async ([entry, inspection, multi], _, cleanup) => {
+    if (!entry) return
+    let disposed = false
+    let session: Awaited<ReturnType<typeof openSession>> | undefined
+    const nav = editor.navigation
+    editor.navigation = null
+    minHeight.value = nav?.height ?? 0
+    editor.anchor = null
+    loaded.value = failed.value = false
+    click = undefined
+    generation.value++
+    cleanup(() => {
+      disposed = true
+      sorting?.destroy()
+      drawing?.destroy()
+      sorting = drawing = undefined
+      session?.destroy().catch(() => {})
+    })
+    const ready = (async () => {
+      const data = inspection ? inspection.data.slice() : await documentBytes(entry)
+      if (disposed) throw Error('预览已关闭')
+      session = await openSession(data)
+      if (disposed) {
+        // 旧文件可能恰好在 Worker 建立时被替换，销毁时的拒绝也需要消费。
+        session.promise.catch(() => {})
+        await session.destroy()
+        throw Error('预览已关闭')
+      }
+      const doc = await session.promise
+      if (doc.numPages !== total.value) throw Error('页数不一致')
+      return doc
+    })()
+    previewReady.value = ready
+    try {
+      const doc = await ready
+      if (disposed) return
+      loaded.value = true
+      minHeight.value = 0
+      await nextTick()
+      if (disposed) return
+      const root = grid.value!
+      drawing = thumbnails(doc, root)
+      if (!multi && total.value > 1) {
+        sorting = bindPageOrder(root, total.value, move, () => tasks.busy)
+        updateSort()
+      }
+      if (!nav) {
+        locate(editor.restorePage ?? selected.value.values().next().value ?? 0)
+        editor.restorePage = undefined
+      } else {
+        root.scrollTop = nav.scroll
+        const tile = root.children[nav.index]
+        const box = root.getBoundingClientRect(),
+          bounds = tile.getBoundingClientRect()
+        if (box.height && window.scrollY === nav.windowY) window.scrollBy(0, box.top - nav.top)
+        if (bounds.top < box.top || bounds.bottom > box.bottom) {
+          root.scrollTop += bounds.top - box.top - (box.height - bounds.height) / 2
+          tile.scrollIntoView({ block: 'nearest' })
+        }
+        number.value = nav.index + 1
+        if (nav.focus) tile.querySelector<HTMLElement>('.pageGrip')?.focus({ preventScroll: true })
+      }
+    } catch {
+      if (disposed) return
+      loaded.value = false
+      failed.value = true
+      minHeight.value = 0
+      session?.destroy().catch(() => {})
+      session = undefined
+    }
+  },
+  { immediate: true }
+)
+onBeforeUnmount(() => {
+  previewReady.value = null
+})
+</script>
+
+<template>
+  <div class="canvasPane" role="region" aria-label="文档预览">
+    <div class="row" id="tools">
+      <button
+        id="expand"
+        :aria-expanded="editor.expanded"
+        @click="editor.expanded = !editor.expanded"
+        aria-controls="preview"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        页面预览
+        <span id="previewName">{{ previewName }}</span>
+      </button>
+      <form class="row" id="jump" @submit.prevent="locate(number - 1)" :hidden="!loaded || !editor.expanded">
+        <label for="pageNumber">跳至</label>
+        <input
+          id="pageNumber"
+          v-model.number="number"
+          :max="total"
+          type="number"
+          min="1"
+          required
+          aria-label="目标页码"
+        />
+        页
+        <button>定位</button>
+      </form>
+    </div>
+    <div
+      id="quick"
+      @click="quick"
+      :hidden="!!docs.inspection || editor.splitting"
+      class="bar"
+      role="group"
+      aria-label="快捷选页"
+    >
+      <button data-choice="all">全选</button>
+      <button data-choice="odd">奇数页</button>
+      <button data-choice="even">偶数页</button>
+      <button data-choice="invert">反选</button>
+      <button data-choice="reverse" title="倒序排列已选页，未选择时倒序全选">倒序</button>
+      <button data-choice="clear">清空</button>
+      <label id="groupOption" hidden>
+        <input type="checkbox" id="groupMove" v-model="editor.grouped" />
+        成组移动已选页
+      </label>
+    </div>
+    <div id="preview" :hidden="!editor.expanded" :style="{ minHeight: minHeight + 'px' }">
+      <div id="previewStatus" role="status">{{ hint }}</div>
+      <div
+        id="grid"
+        role="group"
+        aria-label="页面缩略图"
+        ref="grid"
+        :hidden="!loaded"
+        :class="{ splitting: editor.splitting, cutting: editor.splitting && editor.splitMode === 'cuts' }"
+      >
+        <template v-if="loaded">
+          <PageThumbnail
+            v-for="i in total"
+            :key="generation + '-' + i"
+            :index="i - 1"
+            :original="docs.inspection ? i - 1 : (order?.[i - 1]?.index ?? i - 1)"
+            :selected="selected.has(i - 1)"
+            :readonly="!!docs.inspection"
+            @select="select(i - 1, $event)"
+            @zoom="zoom(i - 1)"
+          />
+        </template>
+      </div>
+    </div>
+    <dialog id="moveDialog" aria-labelledby="moveTitle">
+      <form id="moveForm">
+        <div class="row">
+          <strong id="moveTitle">移动页面</strong>
+          <button type="button" id="closeMove">取消</button>
+        </div>
+        <div class="fields">
+          <label>
+            移动后的起始页码
+            <input id="movePosition" type="number" min="1" required />
+          </label>
+        </div>
+        <small id="moveHint"></small>
+        <button class="main">确认移动</button>
+      </form>
+    </dialog>
+  </div>
+  <dialog
+    id="viewer"
+    ref="viewer"
+    @close="drawing?.release(large!)"
+    @keydown.left.prevent="zoom(current - 1)"
+    @keydown.right.prevent="zoom(current + 1)"
+    aria-labelledby="viewerTitle"
+  >
+    <div class="row">
+      <strong id="viewerTitle">第 {{ current + 1 }} 页 / 共 {{ total }} 页</strong>
+      <button id="closeViewer" @click="viewer?.close()">关闭</button>
+    </div>
+    <div id="large" ref="large"></div>
+    <div class="row">
+      <button id="prev" :disabled="!current" @click="zoom(current - 1)">上一页</button>
+      <button
+        id="pick"
+        :hidden="!!docs.inspection || editor.splitting"
+        :disabled="invalid"
+        @click="toggle(current)"
+      >
+        {{ selected.has(current) ? '取消选择' : '选择此页' }}
+      </button>
+      <button id="next" :disabled="current === total - 1" @click="zoom(current + 1)">下一页</button>
+    </div>
+  </dialog>
+</template>

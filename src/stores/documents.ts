@@ -1,0 +1,166 @@
+import { computed, ref, shallowReactive, shallowRef } from 'vue'
+import { defineStore } from 'pinia'
+import { PDFDocument, EncryptedPDFError } from 'pdf-lib'
+import { createEntry, type DocumentEntry } from '@/core/pdf/document'
+import { parseRange, fullRange, formatPages, quickPages } from '@/core/pdf/selection'
+import { mergePlan, type MergeMode } from '@/core/pdf/merge'
+import type { EditAction } from '@/core/pdf/history'
+import { useEditor } from './editor'
+import { message } from '@/core/task/manager'
+import { saveBlob, pdfBlob } from '@/services/download'
+import { safeStem } from '@/services/naming'
+import { example } from '@/services/sample'
+import { tools } from '@/services/tools'
+import { useTaskStore } from './task'
+import { useSettings } from './settings'
+
+export const useDocuments = defineStore('documents', () => {
+  const tasks = useTaskStore(),
+    ui = useSettings()
+  // Vue 只观察条目的顶层字段。PDFDocument 和历史快照必须保留原始对象身份。
+  const entries = shallowRef<DocumentEntry[]>([])
+  const currentId = ref('')
+  const issues = ref('')
+  const mode = ref<MergeMode>('sequence')
+  const inspection = shallowRef<{ data: Uint8Array; total: number } | null>(null)
+  const merging = computed(() => entries.value.length > 1)
+  const active = computed(
+    () => entries.value.find((entry) => entry.id === currentId.value) ?? entries.value[0]
+  )
+  const summary = computed(() => {
+    if (!merging.value || entries.value.some((e) => !e.indices.length)) return { count: 0, error: '' }
+    try {
+      return { count: mergePlan(entries.value, mode.value).length, error: '' }
+    } catch (e) {
+      return { count: 0, error: message(e) }
+    }
+  })
+
+  function activate(entry: DocumentEntry) {
+    currentId.value = entry.id
+    inspection.value = null
+  }
+  function select(entry: DocumentEntry, range: string) {
+    Object.assign(entry, { range, ...parseRange(range, entry.total) })
+    activate(entry)
+    ui.notify()
+  }
+  function quick(choice: string) {
+    const entry = active.value
+    if (!entry || (entry.error && ['invert', 'reverse'].includes(choice))) return
+    select(entry, formatPages(quickPages(entry.total, entry.indices, choice)))
+  }
+  function arrange(next: DocumentEntry[]) {
+    inspection.value = null
+    entries.value = next
+    if (next.length < 2) mode.value = 'sequence'
+    ui.notify()
+  }
+
+  async function add(files: (File | null)[], selectAll = false) {
+    if (tasks.busy || !files.length) return false
+    const added: DocumentEntry[] = [],
+      failures: string[] = []
+    await tasks.run('open', async (ctx) => {
+      for (const [i, file] of files.entries()) {
+        ui.notify('正在读取 ' + (file?.name || '示例文件') + '…')
+        try {
+          const doc = file ? await PDFDocument.load(await file.arrayBuffer()) : await example()
+          const range = !file
+            ? '50-80'
+            : selectAll || files.length > 1 || entries.value.length
+              ? fullRange(doc.getPageCount())
+              : ''
+          added.push(shallowReactive(createEntry(doc, file, range)))
+        } catch (error) {
+          const reason = error instanceof EncryptedPDFError ? '文件已加密' : '无法读取，请检查 PDF 是否完整'
+          failures.push((file?.name || '示例文件') + '（' + reason + '）')
+        }
+        ctx.progress(i + 1, files.length)
+      }
+      if (added.length) {
+        const first = entries.value[0]
+        if (entries.value.length === 1 && !first.range.trim()) select(first, fullRange(first.total))
+        arrange([...entries.value, ...added])
+        activate(added[0])
+      }
+      issues.value = failures.length ? '未添加：' + failures.join('、') : ''
+      ui.notify(entries.value.length ? '' : issues.value, !entries.value.length)
+    })
+    return added.length > 0
+  }
+
+  async function edit(action: EditAction) {
+    const entry = active.value
+    if (tasks.busy || !entry || merging.value) return
+    const editor = useEditor()
+    const restore = action === 'undo' ? entry.history.at(-1)?.origin : undefined
+    try {
+      const result = await tasks.run('edit', () => tools.organize.execute(entry, action))
+      editor.restorePage = restore
+      arrange([shallowReactive(result)])
+      if (typeof action === 'object') {
+        const target =
+          action.count === 1
+            ? String(action.start + 1)
+            : action.start + 1 + '–' + (action.start + action.count)
+        ui.notify('已移至第 ' + target + ' 页。点击「下载整份 PDF」保存新页序。')
+      } else if (result.history.length)
+        ui.notify('已更新页面。点击「下载整份 PDF」保存全部 ' + result.total + ' 页。')
+    } catch (err) {
+      editor.navigation = null
+      ui.notify(message(err), true)
+    }
+  }
+
+  async function output(kind: 'whole' | 'selection' | 'merge' | 'inspect') {
+    if (tasks.busy) return
+    const entry = active.value
+    const count = kind === 'whole' ? entry.total : merging.value ? summary.value.count : entry.indices.length
+    if (!count) return
+    ui.notify('正在生成 PDF…')
+    try {
+      const data = await tasks.run(kind, async () => {
+        if (kind === 'whole') return entry.source.save()
+        if (kind === 'selection') return tools.extract.execute(entry.source, entry.indices)
+        return tools.merge.execute(entries.value, mode.value)
+      })
+      if (kind === 'inspect') {
+        inspection.value = { data, total: count }
+        ui.notify()
+      } else {
+        const suffix = entry.range.trim().replace(/\s/g, '').replace(/[,，]/g, '_')
+        const label = kind === 'whole' ? '已编辑' : suffix.length < 40 ? suffix : 'selected'
+        const name =
+          kind === 'merge'
+            ? 'PageCut-合并.pdf'
+            : safeStem(entry.name.replace(/\.pdf$/i, '')) + '_' + label + '.pdf'
+        saveBlob(pdfBlob(data), name)
+        ui.notify('已生成 ' + count + ' 页 PDF，请查看浏览器下载记录。')
+      }
+    } catch {
+      ui.notify('生成失败，请检查文件或缩小页码范围。', true)
+    }
+  }
+  function reset() {
+    arrange([])
+    currentId.value = issues.value = ''
+  }
+  return {
+    entries,
+    active,
+    issues,
+    mode,
+    merging,
+    inspection,
+    summary,
+    activate,
+    select,
+    quick,
+    arrange,
+    add,
+    edit,
+    output,
+    reset
+  }
+})

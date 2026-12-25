@@ -366,3 +366,22 @@ test('工作台入口、快捷键、侧栏、返回确认与窄屏布局', async
   await p.waitForSelector('#grid canvas')
   assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
 })
+
+test('架构回归：离线资源、许可声明与预览会话释放', async t => {
+  const p = await open(t)
+  assert.equal(await p.locator('script[src],link[rel=stylesheet]').count(),0)
+  await p.click('#license')
+  const notices = await p.innerText('#terms')
+  for (const name of ['pdf-lib','pdfjs-dist','fflate','vue','pinia']) assert.ok(notices.includes(name))
+  await p.click('#close')
+  for (let i=1;i<=3;i++) {
+    await p.setInputFiles('#file',await sample(3))
+    await p.waitForSelector('.thumb canvas')
+    assert.equal(p.workers().length,1)
+    const closed=p.workers()[0].waitForEvent('close',{timeout:8000})
+    await p.click('#change')
+    await closed
+    assert.equal(p.workers().length,0)
+    assert.equal(await p.locator('#grid canvas').count(),0)
+  }
+})

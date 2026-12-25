@@ -1,8 +1,10 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-global.PDFLib = require('pdf-lib')
-const {selection, extract, formatPages, togglePage, mergePlan, mergePDF} = require('../src/core')
-const {splitPlan, chapterStarts, partName} = require('../src/split')
+const PDFLib = require('pdf-lib')
+const {selection, formatPages, togglePage} = require('../src/core/pdf/selection.ts')
+const {extract, mergePlan, mergePDF} = require('../src/core/pdf/merge.ts')
+const {splitPlan, chapterStarts} = require('../src/core/pdf/split.ts')
+const {partName} = require('../src/services/naming.ts')
 
 test('逐页、固定页数和均分覆盖全部页面，余数分配正确', () => {
   const groups = (mode, value) => splitPlan(10, mode, value).map(p => formatPages(p.indices))
@@ -99,7 +101,7 @@ test('交叉合并依照正背选页顺序，允许背面倒序和单独尾页',
 })
 
 test('拖拽页序按原文档缝隙插入，向前向后和多选均不丢页', () => {
-  const { pageMovePlan } = require('../src/core')
+  const { pageMovePlan } = require('../src/core/pdf/history.ts')
   assert.deepEqual(pageMovePlan(5,[0],3), {order:[1,2,0,3,4],start:2})
   assert.deepEqual(pageMovePlan(5,[4],0), {order:[4,0,1,2,3],start:0})
   assert.deepEqual(pageMovePlan(6,[3,1],6), {order:[0,2,4,5,1,3],start:4})
