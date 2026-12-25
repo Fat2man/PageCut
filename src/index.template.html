@@ -140,6 +140,11 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 .feedback{font-size:14px;color:#106b58;overflow-wrap:anywhere}
 .feedback.error{color:#ad372d}
 .toolDialog small{display:block;margin-top:10px}
+#stamp{width:min(940px,96%)}
+.stampBody{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#stampView{display:grid;place-items:center;min-width:0;background:#e8eeea;border-radius:12px;padding:10px;min-height:240px}
+#stampView canvas{max-width:100%;max-height:52vh;box-shadow:0 2px 10px #25413315}
+@media(max-width:760px){.stampBody{grid-template-columns:1fr}#stampView canvas{max-height:32vh}}
 @media(max-width:520px){.toolDialog .fields{grid-template-columns:1fr 1fr}}
 #split:not([hidden])~#quick{display:none}
 label{font-weight:600}
@@ -276,6 +281,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <button type="button" id="removePages">删除选中页</button>
 <button type="button" id="undoEdit">撤销</button>
 <button type="button" id="toImages">PDF 转图片</button>
+<button type="button" id="toStamp">添加水印</button>
 <button type="button" id="whole" hidden>下载整份 PDF</button>
 </div>
 </form>
@@ -330,6 +336,30 @@ pre{white-space:pre-wrap;font-size:12px}
 <small>按页码顺序导出。多张图片将打包为 ZIP，PNG 使用无损编码。复制仅支持单页 PNG。</small>
 <div id="imageStatus" class="feedback" role="status"></div>
 <div class="bar"><button id="copyImage">复制单页</button><button id="exportImage" class="main">导出图片</button></div>
+</dialog>
+<dialog class="toolDialog" id="stamp" aria-labelledby="stampHeading">
+<div class="row"><h2 id="stampHeading">添加水印</h2><button id="closeStamp">关闭</button></div>
+<div class="stampBody">
+<div>
+<div class="fields" id="stampFields">
+<label>应用页码<input id="stampRange"></label>
+<label>类型<select id="stampKind"><option value="text">文字水印</option><option value="image">图片水印</option></select></label>
+<label class="textField">水印文字<input id="stampText" value="仅供内部使用" maxlength="100"></label>
+<label class="textField">字体<select id="stampFont"><option value="sans-serif">黑体</option><option value="serif">宋体</option><option value="monospace">等宽</option></select></label>
+<label class="textField">颜色<input type="color" id="stampColor" value="#344a58"></label>
+<label id="imageField" hidden>图片文件<input id="stampImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label>排布<select id="stampLayout"><option value="tile">平铺</option><option value="center">居中</option><option value="bottom">右下角</option></select></label>
+<label><span id="sizeLabel">字号（磅）</span><input type="number" id="stampSize" min="6" max="200" value="28"></label>
+<label>不透明度（%）<input type="number" id="stampOpacity" min="1" max="100" value="20"></label>
+<label>角度（°）<input type="number" id="stampAngle" min="-180" max="180" value="-30"></label>
+</div>
+<div class="bar"><button id="rememberStamp">保存文字模板</button><button id="restoreStamp">读取模板</button><button id="forgetStamp">删除模板</button></div>
+<small>模板只保存在本浏览器，包含水印文字和样式。水印不能替代脱敏。</small>
+</div>
+<div id="stampView"></div>
+</div>
+<small id="stampHint"></small><div class="feedback" id="stampStatus" role="status"></div>
+<div class="bar"><button id="stampSave" class="main">下载带水印的 PDF</button></div>
 </dialog>
 <dialog id="packing" aria-labelledby="packText">
 <strong id="packText" role="status"></strong><progress id="packProgress"></progress><button id="cancelPack">取消打包</button>

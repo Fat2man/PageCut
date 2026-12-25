@@ -140,6 +140,11 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 .feedback{font-size:14px;color:#106b58;overflow-wrap:anywhere}
 .feedback.error{color:#ad372d}
 .toolDialog small{display:block;margin-top:10px}
+#stamp{width:min(940px,96%)}
+.stampBody{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#stampView{display:grid;place-items:center;min-width:0;background:#e8eeea;border-radius:12px;padding:10px;min-height:240px}
+#stampView canvas{max-width:100%;max-height:52vh;box-shadow:0 2px 10px #25413315}
+@media(max-width:760px){.stampBody{grid-template-columns:1fr}#stampView canvas{max-height:32vh}}
 @media(max-width:520px){.toolDialog .fields{grid-template-columns:1fr 1fr}}
 #split:not([hidden])~#quick{display:none}
 label{font-weight:600}
@@ -286,6 +291,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <button type="button" id="removePages">删除选中页</button>
 <button type="button" id="undoEdit">撤销</button>
 <button type="button" id="toImages">PDF 转图片</button>
+<button type="button" id="toStamp">添加水印</button>
 <button type="button" id="whole" hidden>下载整份 PDF</button>
 </div>
 </form>
@@ -340,6 +346,30 @@ pre{white-space:pre-wrap;font-size:12px}
 <small>按页码顺序导出。多张图片将打包为 ZIP，PNG 使用无损编码。复制仅支持单页 PNG。</small>
 <div id="imageStatus" class="feedback" role="status"></div>
 <div class="bar"><button id="copyImage">复制单页</button><button id="exportImage" class="main">导出图片</button></div>
+</dialog>
+<dialog class="toolDialog" id="stamp" aria-labelledby="stampHeading">
+<div class="row"><h2 id="stampHeading">添加水印</h2><button id="closeStamp">关闭</button></div>
+<div class="stampBody">
+<div>
+<div class="fields" id="stampFields">
+<label>应用页码<input id="stampRange"></label>
+<label>类型<select id="stampKind"><option value="text">文字水印</option><option value="image">图片水印</option></select></label>
+<label class="textField">水印文字<input id="stampText" value="仅供内部使用" maxlength="100"></label>
+<label class="textField">字体<select id="stampFont"><option value="sans-serif">黑体</option><option value="serif">宋体</option><option value="monospace">等宽</option></select></label>
+<label class="textField">颜色<input type="color" id="stampColor" value="#344a58"></label>
+<label id="imageField" hidden>图片文件<input id="stampImage" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label>排布<select id="stampLayout"><option value="tile">平铺</option><option value="center">居中</option><option value="bottom">右下角</option></select></label>
+<label><span id="sizeLabel">字号（磅）</span><input type="number" id="stampSize" min="6" max="200" value="28"></label>
+<label>不透明度（%）<input type="number" id="stampOpacity" min="1" max="100" value="20"></label>
+<label>角度（°）<input type="number" id="stampAngle" min="-180" max="180" value="-30"></label>
+</div>
+<div class="bar"><button id="rememberStamp">保存文字模板</button><button id="restoreStamp">读取模板</button><button id="forgetStamp">删除模板</button></div>
+<small>模板只保存在本浏览器，包含水印文字和样式。水印不能替代脱敏。</small>
+</div>
+<div id="stampView"></div>
+</div>
+<small id="stampHint"></small><div class="feedback" id="stampStatus" role="status"></div>
+<div class="bar"><button id="stampSave" class="main">下载带水印的 PDF</button></div>
 </dialog>
 <dialog id="packing" aria-labelledby="packText">
 <strong id="packText" role="status"></strong><progress id="packProgress"></progress><button id="cancelPack">取消打包</button>
@@ -2838,6 +2868,189 @@ async function runImageExport(copy) {
 }
 el('copyImage').onclick = () => runImageExport(true)
 el('exportImage').onclick = () => runImageExport(false)
+
+</script>
+<script>
+// The layer uses the page's visible orientation. Only the watermark becomes
+// a PNG; the original PDF text and drawings stay in their original form.
+function pageBox(page) {
+  const box = page.getCropBox()
+  const angle = (page.getRotation().angle % 360 + 360) % 360
+  const sideways = angle === 90 || angle === 270
+  return {
+    width: sideways ? box.height : box.width,
+    height: sideways ? box.width : box.height,
+    x: box.x + (angle === 90 || angle === 180 ? box.width : 0),
+    y: box.y + (angle >= 180 ? box.height : 0),
+    rotate: PDFLib.degrees(angle)
+  }
+}
+
+function stampLayer({width, height}, settings) {
+  const { text, font, color, size, opacity, layout, angle, image } = settings
+  const scale = Math.min(3, 2000 / Math.max(width,height))
+  const canvas = makeCanvas(width*scale, height*scale)
+  const ctx = canvas.getContext('2d')
+  ctx.scale(scale,scale)
+  ctx.globalAlpha = opacity / 100
+  ctx.fillStyle = color
+  ctx.font = '600 ' + size + 'px ' + font
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const w = image ? size * 4 : ctx.measureText(text).width
+  const h = image ? w * image.height / image.width : size * 1.2
+  const radians = angle*Math.PI/180
+  const cos = Math.abs(Math.cos(radians)), sin = Math.abs(Math.sin(radians))
+  const extentW = w*cos + h*sin, extentH = w*sin + h*cos
+  const fit = Math.min(1, width*.9/extentW, height*.9/extentH)
+  function draw(x,y) {
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.rotate(radians)
+    ctx.scale(fit,fit)
+    if (image) ctx.drawImage(image,-w/2,-h/2,w,h)
+    else ctx.fillText(text,0,0)
+    ctx.restore()
+  }
+  if (layout === 'tile') {
+    const cols = Math.max(1, Math.min(40, Math.floor(width / (extentW*fit + 30))))
+    const rows = Math.max(1, Math.min(60, Math.floor(height / (extentH*fit + 35))))
+    for (let row = 0; row < rows; row++)
+      for (let col = 0; col < cols; col++)
+        draw((col+.5)*width/cols,(row+.5)*height/rows)
+  } else if (layout === 'bottom') draw(width*.96 - extentW*fit/2, height*.96 - extentH*fit/2)
+  else draw(width/2,height/2)
+  return canvas
+}
+
+async function stampedPDF(source, indices, settings) {
+  const result = await PDFLib.PDFDocument.create()
+  const pages = await result.copyPages(source, source.getPageIndices())
+  const selected = new Set(indices)
+  const layers = new Map()
+  for (const [i,page] of pages.entries()) {
+    result.addPage(page)
+    if (!selected.has(i)) continue
+    const box = pageBox(page)
+    const key = box.width + 'x' + box.height
+    if (!layers.has(key)) {
+      const layer = stampLayer(box, settings)
+      const blob = await canvasBlob(layer)
+      layer.width = layer.height = 0
+      layers.set(key, await result.embedPng(await blob.arrayBuffer()))
+    }
+    page.drawImage(layers.get(key),box)
+  }
+  return result.save()
+}
+
+const stampUI = (() => {
+  const dialog = el('stamp')
+  const key = 'pagecut.stamp.v1'
+  const fields = ['Text','Font','Color','Size','Angle','Opacity','Layout']
+  let version = 0, timer, background, pageIndex
+  function read() {
+    const values = {}
+    for (const name of fields) {
+      const input = el('stamp'+name)
+      if (!input.checkValidity() || (input.type === 'number' && !input.value)) throw Error('请检查字号、角度与不透明度。')
+      values[name.toLowerCase()] = input.type === 'number' ? input.valueAsNumber : input.value
+    }
+    return values
+  }
+  async function settings() {
+    const values = read()
+    if (el('stampKind').value === 'image') {
+      const file = el('stampImage').files[0]
+      if (!file) throw Error('请选择水印图片。')
+      values.image = await imageCanvas(file)
+    } else if (!values.text.trim()) throw Error('请输入水印文字。')
+    return values
+  }
+  function refresh() {
+    const image = el('stampKind').value === 'image'
+    for (const label of dialog.querySelectorAll('.textField')) label.hidden = image
+    el('imageField').hidden = !image
+    el('rememberStamp').disabled = image
+    el('sizeLabel').textContent = image ? '图片大小（6–200）' : '字号（磅）'
+    const request = ++version
+    clearTimeout(timer)
+    el('stampSave').disabled = true
+    timer = setTimeout(async () => {
+      try {
+        const indices = selection(el('stampRange').value, active.total)
+        const index = indices[0]
+        const box = pageBox(active.source.getPage(index))
+        const options = await settings()
+        const base = pageIndex === index ? background :
+          await renderPage(await preview.document(), index, 720 / Math.max(box.width,box.height))
+        if (request !== version) return
+        background = base
+        pageIndex = index
+        const layer = stampLayer(box,options)
+        const output = makeCanvas(base.width,base.height)
+        const ctx = output.getContext('2d')
+        ctx.drawImage(base,0,0)
+        ctx.drawImage(layer,0,0,base.width,base.height)
+        el('stampView').replaceChildren(output)
+        el('stampHint').textContent = '预览第 ' + (index+1) + ' 页 · 已选 ' + indices.length + ' 页添加水印，导出保留全部 ' + active.total + ' 页。'
+        feedback('stampStatus','')
+        el('stampSave').disabled = false
+      } catch (err) {
+        if (request !== version) return
+        el('stampView').replaceChildren()
+        el('stampHint').textContent = ''
+        feedback('stampStatus',err.message,true)
+      }
+    },120)
+  }
+
+  el('toStamp').onclick = () => {
+    el('stampRange').value = active.range.trim() || fullRange(active.total)
+    dialog.showModal()
+    refresh()
+  }
+  el('stampFields').oninput = refresh
+  el('closeStamp').onclick = () => dialog.close()
+  dialog.oncancel = event => { if (busy) event.preventDefault() }
+  dialog.onclose = () => {
+    version++
+    clearTimeout(timer)
+    background = pageIndex = null
+    el('stampImage').value = ''
+    el('stampKind').value = 'text'
+    el('stampView').replaceChildren()
+    el('stampHint').textContent = ''
+  }
+  for (const action of ['remember','restore','forget']) el(action+'Stamp').onclick = () => {
+    try {
+      if (action === 'remember') {
+        localStorage.setItem(key, JSON.stringify(read()))
+        feedback('stampStatus','已保存文字模板。')
+      } else if (action === 'forget') {
+        localStorage.removeItem(key)
+        feedback('stampStatus','已删除模板。')
+      } else {
+        const config = JSON.parse(localStorage.getItem(key))
+        if (!config) throw Error('没有已保存的模板。')
+        for (const name of fields) el('stamp'+name).value = config[name.toLowerCase()]
+        el('stampKind').value = 'text'
+        refresh()
+      }
+    } catch (err) { feedback('stampStatus', err.message, true) }
+  }
+  el('stampSave').onclick = async () => {
+    lock(true)
+    dialog.inert = true
+    try {
+      const pages = selection(el('stampRange').value,active.total)
+      const bytes = await stampedPDF(active.source,pages,await settings())
+      saveBlob(new Blob([bytes],{type:'application/pdf'}),safeStem(active.name.replace(/\.pdf$/i,''))+'_水印.pdf')
+      feedback('stampStatus','已生成带水印的 PDF。')
+    } catch (err) { feedback('stampStatus',err.message,true) }
+    finally { dialog.inert = false; lock(false) }
+  }
+})()
 
 </script>
 </html>
