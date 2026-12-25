@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/assets/logo.svg" width="88" height="88" alt="">
+  <img src="https://fat2man.github.io/PageCut/src/assets/logo.svg" width="88" height="88" alt="PageCut">
 </p>
 <h1 align="center">PageCut</h1>
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md" lang="en">Simplified Chinese</a></p>
@@ -47,13 +47,13 @@ Select a screenshot to enlarge it.
 
 | Workspace | Page selection and editing |
 | :---: | :---: |
-| [![Workspace](docs/en/preview.png)](docs/en/preview.png) | [![Page selection](docs/en/selection.png)](docs/en/selection.png) |
+| [![Workspace](https://fat2man.github.io/PageCut/docs/en/preview.png)](https://fat2man.github.io/PageCut/docs/en/preview.png) | [![Page selection](https://fat2man.github.io/PageCut/docs/en/selection.png)](https://fat2man.github.io/PageCut/docs/en/selection.png) |
 | **Split by range** | **Merge and reorder files** |
-| [![Split](docs/en/split.png)](docs/en/split.png) | [![Merge](docs/en/merge.png)](docs/en/merge.png) |
+| [![Split](https://fat2man.github.io/PageCut/docs/en/split.png)](https://fat2man.github.io/PageCut/docs/en/split.png) | [![Merge](https://fat2man.github.io/PageCut/docs/en/merge.png)](https://fat2man.github.io/PageCut/docs/en/merge.png) |
 | **Images to PDF** | **PDF to images** |
-| [![Image layout](docs/en/pictures.png)](docs/en/pictures.png) | [![Image export](docs/en/export.png)](docs/en/export.png) |
+| [![Image layout](https://fat2man.github.io/PageCut/docs/en/pictures.png)](https://fat2man.github.io/PageCut/docs/en/pictures.png) | [![Image export](https://fat2man.github.io/PageCut/docs/en/export.png)](https://fat2man.github.io/PageCut/docs/en/export.png) |
 | **Watermark preview** | **Batch jobs** |
-| [![Watermark](docs/en/watermark.png)](docs/en/watermark.png) | [![Batch jobs](docs/en/batch.png)](docs/en/batch.png) |
+| [![Watermark](https://fat2man.github.io/PageCut/docs/en/watermark.png)](https://fat2man.github.io/PageCut/docs/en/watermark.png) | [![Batch jobs](https://fat2man.github.io/PageCut/docs/en/batch.png)](https://fat2man.github.io/PageCut/docs/en/batch.png) |
 
 ### Extract and preview
 
@@ -96,7 +96,7 @@ Drag a thumbnail in a single PDF. The orange line indicates the insertion point.
 
 | Dragging pages 50 and 52 after page 53 | The same pages now occupy positions 52 and 53 |
 | :---: | :---: |
-| [![Drag a group](docs/en/order-drag.png)](docs/en/order-drag.png) | [![Result](docs/en/order-result.png)](docs/en/order-result.png) |
+| [![Drag a group](https://fat2man.github.io/PageCut/docs/en/order-drag.png)](https://fat2man.github.io/PageCut/docs/en/order-drag.png) | [![Result](https://fat2man.github.io/PageCut/docs/en/order-result.png)](https://fat2man.github.io/PageCut/docs/en/order-result.png) |
 
 ### Rotate or delete pages
 
@@ -192,6 +192,6 @@ npm run test:browser
 
 ## Deployment and license
 
-The [Pages workflow](.github/workflows/pages.yml) publishes the built HTML on changes to the artifact or workflow on `main`. The download link at the top tracks the main branch. Release attachments are updated separately.
+The [Pages workflow](.github/workflows/pages.yml) publishes the standalone HTML, logo, and both sets of README screenshots. Changes to these files or the workflow on `main` trigger a deployment. The download link at the top tracks the main branch. Release attachments are updated separately.
 
 PageCut is distributed under the [MIT license](LICENSE). Bundled dependency notices are available from the license button in the app.

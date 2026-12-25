@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="src/assets/logo.svg" width="88" height="88" alt="">
+  <img src="https://fat2man.github.io/PageCut/src/assets/logo.svg" width="88" height="88" alt="PageCut">
 </p>
 <h1 align="center">PageCut</h1>
 <p align="center"><a href="README.md" lang="en">English</a> · <strong>简体中文</strong></p>
@@ -40,13 +40,13 @@ PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、�
 
 | 首页与工具入口 | 缩略图、快捷选页与页面编辑 |
 | :---: | :---: |
-| [![首页，支持拖放、选择文件或试用示例](docs/preview.png)](docs/preview.png) | [![选页界面，从 200 页中提取第 50 至 80 页，共 31 页](docs/selection.png)](docs/selection.png) |
+| [![首页，支持拖放、选择文件或试用示例](https://fat2man.github.io/PageCut/docs/preview.png)](https://fat2man.github.io/PageCut/docs/preview.png) | [![选页界面，从 200 页中提取第 50 至 80 页，共 31 页](https://fat2man.github.io/PageCut/docs/selection.png)](https://fat2man.github.io/PageCut/docs/selection.png) |
 | **拆分清单与原页定位** | **多文件合并与排序** |
-| [![拆分清单](docs/split.png)](docs/split.png) | [![合并文件](docs/merge.png)](docs/merge.png) |
+| [![拆分清单](https://fat2man.github.io/PageCut/docs/split.png)](https://fat2man.github.io/PageCut/docs/split.png) | [![合并文件](https://fat2man.github.io/PageCut/docs/merge.png)](https://fat2man.github.io/PageCut/docs/merge.png) |
 | **图片排版与 PDF 生成** | **PDF 转图片与长图导出** |
-| [![图片转 PDF](docs/pictures.png)](docs/pictures.png) | [![PDF 转图片](docs/export.png)](docs/export.png) |
+| [![图片转 PDF](https://fat2man.github.io/PageCut/docs/pictures.png)](https://fat2man.github.io/PageCut/docs/pictures.png) | [![PDF 转图片](https://fat2man.github.io/PageCut/docs/export.png)](https://fat2man.github.io/PageCut/docs/export.png) |
 | **水印实时预览** | **批量提取与结果下载** |
-| [![文字水印](docs/watermark.png)](docs/watermark.png) | [![批量处理](docs/batch.png)](docs/batch.png) |
+| [![文字水印](https://fat2man.github.io/PageCut/docs/watermark.png)](https://fat2man.github.io/PageCut/docs/watermark.png) | [![批量处理](https://fat2man.github.io/PageCut/docs/batch.png)](https://fat2man.github.io/PageCut/docs/batch.png) |
 
 ## 使用
 
@@ -119,7 +119,7 @@ PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、�
 
 | 拖动中，橙线指示落点 | 放下后，核对原页码与新页码 |
 | :---: | :---: |
-| [![成组拖动](docs/order-drag.png)](docs/order-drag.png) | [![排序结果](docs/order-result.png)](docs/order-result.png) |
+| [![成组拖动](https://fat2man.github.io/PageCut/docs/order-drag.png)](https://fat2man.github.io/PageCut/docs/order-drag.png) | [![排序结果](https://fat2man.github.io/PageCut/docs/order-result.png)](https://fat2man.github.io/PageCut/docs/order-result.png) |
 
 ### 删除与旋转页面
 
@@ -237,7 +237,7 @@ npm run test:browser
 
 ### 在线部署
 
-将更新后的 `dist/PageCut.html` 或 [部署工作流](.github/workflows/pages.yml) 推送到 `main` 后，GitHub Actions 会把成品作为站点的 `index.html` 发布到 GitHub Pages。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。页首的离线下载链接指向主分支成品，正式版附件随 GitHub Release 单独更新。
+[部署工作流](.github/workflows/pages.yml) 会将单文件成品、Logo 和中英文 README 截图一起发布到 GitHub Pages。将这些文件或工作流的改动推送到 `main` 即可触发部署。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。页首的离线下载链接指向主分支成品，正式版附件随 GitHub Release 单独更新。
 
 ### 手动验收
 
