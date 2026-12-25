@@ -1,0 +1,51 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { PDFDocument, rgb } = require('pdf-lib')
+const { chromium } = require('playwright-core')
+const { unzipSync } = require('fflate')
+const { readFileSync } = require('node:fs')
+const { pathToFileURL } = require('node:url')
+const path = require('node:path')
+
+async function open(t) {
+  const browser = await chromium.launch({ channel: process.env.PAGECUT_BROWSER || 'chrome' })
+  const page = await browser.newPage({ offline: true })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('request', r => { if (/^https?:/.test(r.url())) errors.push(r.url()) })
+  t.after(async () => { await browser.close(); assert.deepEqual(errors, []) })
+  page.setDefaultTimeout(10000)
+  await page.goto(pathToFileURL(path.resolve(__dirname, '../dist/PageCut.html')).href)
+  return page
+}
+async function sample(count = 5, name = '样例.pdf') {
+  const doc = await PDFDocument.create()
+  for (let i = 1; i <= count; i++) {
+    const page = doc.addPage([300 + i,400])
+    page.drawRectangle({x:20,y:20,width:60,height:40,color:rgb(1,0,0)})
+  }
+  return {name, mimeType:'application/pdf', buffer: Buffer.from(await doc.save())}
+}
+async function download(page, selector) {
+  const ready = page.waitForEvent('download')
+  await page.click(selector)
+  return readFileSync(await (await ready).path())
+}
+
+test('页面编辑', async t => {
+  const p = await open(t)
+  await p.setInputFiles('#file', await sample())
+  await p.fill('#range','2,4')
+  await p.click('#turnLeft')
+  const pdf = await PDFDocument.load(await download(p,'#whole'))
+  assert.deepEqual(pdf.getPages().map(pg=>pg.getRotation().angle), [0,270,0,270,0])
+  await p.click('#turnRight')
+  await p.click('#removePages')
+  const cut = await PDFDocument.load(await download(p,'#whole'))
+  assert.deepEqual(cut.getPages().map(pg=>pg.getWidth()),[301,303,305])
+  await p.click('#undoEdit')
+  assert.equal(await p.inputValue('#range'),'2,4')
+  await p.fill('#range','1-5')
+  await p.click('#removePages')
+  assert.match(await p.innerText('#status'),/至少/)
+})

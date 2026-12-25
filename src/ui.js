@@ -43,6 +43,9 @@ function updateSummary() {
     const { indices, error } = entries[0]
     if (error) statusMessage(error, true)
     el('save').disabled = !indices.length
+    for (const id of ['turnLeft','turnRight','removePages']) el(id).disabled = !indices.length
+    el('undoEdit').disabled = !entries[0].history.length
+    el('whole').hidden = !entries[0].history.length
     el('saveLabel').textContent = indices.length ? '下载 PDF（' + indices.length + ' 页）' : '下载 PDF'
     return indices.length
   }
@@ -88,7 +91,7 @@ function showEntry(entry) {
     editRange(entry, value, false)
   })
   // PDF.js transfers the buffer to its worker; pdf-lib retains its original copy.
-  preview.open(entry.file ? entry.file.arrayBuffer() : entry.source.save(), entry.total)
+  preview.open(entry.file && !entry.history.length ? entry.file.arrayBuffer() : entry.source.save(), entry.total)
   preview.sync(entry.indices, Boolean(entry.error))
 }
 
@@ -154,7 +157,7 @@ function makeEntry(file, source) {
   const total = source.getPageCount()
   if (!total) throw Error()
   const row = el('fileRow').content.firstElementChild.cloneNode(true)
-  const entry = { file, source, name, total, row, range: file ? fullRange(total) : '50-80' }
+  const entry = { file, source, original: source, history: [], name, total, row, range: file ? fullRange(total) : '50-80' }
   row.querySelector('.filename').textContent = name
   row.querySelector('input').oninput = event => editRange(entry, event.target.value)
   row.querySelector('.view').onclick = () => {
@@ -343,3 +346,54 @@ for (const id of ['help','license']) el(id).onclick = () => {
   el('info').scrollTop = 0
 }
 el('close').onclick = () => el('info').close()
+
+// History stores page references and quarter-turns, never copies of whole PDF files.
+async function editPages(action) {
+  const entry = entries[0]
+  if (busy || merging()) return
+  const selected = new Set(entry.indices)
+  if (action === 'delete' && selected.size === entry.total)
+    return statusMessage('至少需要保留一页。', true)
+  const history = entry.history.slice()
+  const previous = history.at(-1)?.pages ?? entry.original.getPageIndices().map(index => ({ index, angle: 0 }))
+  let range = entry.range
+  if (action === 'undo') {
+    range = history.pop().range
+  } else {
+    const pages = action === 'delete' ? previous.filter((_, i) => !selected.has(i))
+      : previous.map((item, i) => selected.has(i) ? { index: item.index, angle: item.angle + action } : item)
+    history.push({ pages, range })
+    if (action === 'delete') range = ''
+  }
+  lock(true)
+  try {
+    let source = entry.original
+    if (history.length) {
+      const plan = history.at(-1).pages
+      source = await PDFLib.PDFDocument.create()
+      const copies = await source.copyPages(entry.original, plan.map(item => item.index))
+      copies.forEach((page, i) => {
+        const angle = (page.getRotation().angle + plan[i].angle) % 360
+        page.setRotation(PDFLib.degrees((angle + 360) % 360))
+        source.addPage(page)
+      })
+    }
+    Object.assign(entry, { source, total: source.getPageCount(), range, history })
+    active = null
+    renderEntries(entry)
+    if (history.length) statusMessage('已更新页面。点击「下载整份 PDF」保存全部 ' + entry.total + ' 页。')
+  } catch { statusMessage('编辑失败，已保留上次结果。', true) }
+  finally { lock(false) }
+}
+el('turnLeft').onclick = () => editPages(-90)
+el('turnRight').onclick = () => editPages(90)
+el('removePages').onclick = () => editPages('delete')
+el('undoEdit').onclick = () => editPages('undo')
+el('whole').onclick = async () => {
+  const entry = entries[0]
+  lock(true)
+  try {
+    saveBlob(new Blob([await entry.source.save()], { type: 'application/pdf' }), safeStem(entry.name.replace(/\.pdf$/i,'')) + '_已编辑.pdf')
+  } catch { statusMessage('生成失败，请重试。', true) }
+  finally { lock(false) }
+}

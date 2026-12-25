@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "test": "node --test tests/test.js",
-    "test:browser": "node --test tests/browser.js"
+    "test:browser": "node --test tests/browser.js tests/tools.js"
   },
   "dependencies": {
     "fflate": "0.8.4",

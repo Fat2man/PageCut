@@ -109,6 +109,12 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 }
 #form{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
 #form label,#hint{grid-column:1/-1}
+.bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bar button{padding:7px 12px;border:1px solid #d3e3dd;border-radius:8px;background:white;color:#155f51;gap:5px}
+.bar button:hover:enabled{background:#ebf7f1;border-color:#93baac}
+#editPages{grid-column:1/-1;margin-top:8px}
+#editPages #removePages{color:#b13b21}
+#editPages #whole{background:#106b58;color:white;margin-left:auto}
 label{font-weight:600}
 input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:13px;font-size:18px;outline-color:#12715c}
 #save{margin:0;min-width:200px;grid-row:2;grid-column:2}
@@ -219,10 +225,17 @@ pre{white-space:pre-wrap;font-size:12px}
 <ol id="parts" aria-label="拆分文件清单"></ol>
 </div>
 <form id="form">
-<label for="range">提取页码</label>
+<label for="range">选择页码</label>
 <input id="range" placeholder="例如 50-80" autocomplete="off" aria-describedby="hint">
 <small id="hint">从第 1 页开始计数，包含首尾页。多段用逗号分隔，如 1, 5-8, 12。</small>
 <button class="main" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="saveLabel">下载 PDF</span></button>
+<div id="editPages" class="bar">
+<button type="button" id="turnLeft"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>左转 90°</button>
+<button type="button" id="turnRight"><svg viewBox="0 0 24 24"><path d="M21 4v6h-6M21 10a9 9 0 1 0-2 8"/></svg>右转 90°</button>
+<button type="button" id="removePages">删除选中页</button>
+<button type="button" id="undoEdit">撤销</button>
+<button type="button" id="whole" hidden>下载整份 PDF</button>
+</div>
 </form>
 <div class="row" id="tools">
 <button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览<span id="previewName"></span></button>
