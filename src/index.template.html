@@ -4,33 +4,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
 <title>PageCut · 本地 PDF 工具箱</title>
+<meta name="description" content="在浏览器本地提取、拆分、合并和整理 PDF，支持图片互转、水印和批量处理。">
+<link rel="icon" href="<!--favicon-->">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f8f9f6;color:#183633;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
-header,footer,.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header,footer{max-width:1120px;margin:auto;padding:24px 5%}
-.brand{font:bold 23px Arial;letter-spacing:-1px}
-.brand svg{width:40px;height:40px;stroke:none}
+.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button{font:inherit;cursor:pointer;color:#48625e;border:none;background:none;font-size:14px;justify-content:center;padding:8px}
+button{font:inherit;cursor:pointer;border:none;background:none;font-size:14px;justify-content:center;padding:8px}
 button:hover{color:#098365}
-main{width:min(720px,92%);margin:clamp(25px,7vh,90px) auto 50px;text-align:center}
-h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1px;margin:0}
-p,small,footer{color:#627573}
-p{margin:6px 0 32px}
-section,dialog{background:white;border:1px solid #dfe6e1;border-radius:24px;padding:16px;box-shadow:0 12px 38px #1d433509}
-#drop{border:2px dashed #a0c7b9;border-radius:16px;background:radial-gradient(#cfe5dc 0.8px,transparent 1px) 0 0/18px 18px,#f1f8f4;padding:34px 8px 40px;cursor:pointer}
-#drop:hover,#drop.over{background-color:#e1f3ea;border-color:#168467}
-.art{display:block;margin:auto;width:180px;height:132px;stroke:none}
+section,dialog{background:white;border:1px solid var(--line)}
 h2{font-size:21px;margin:10px 0 4px}
 .main{margin:22px auto 0;padding:13px 30px;background:#106b58;color:white;border-radius:12px;font-size:16px;font-weight:600;box-shadow:0 3px 5px #164d3b18}
 .main:hover{background:#095345;color:white}
 button:disabled{opacity:.5;cursor:default}
-#demo{margin:10px auto -4px;color:#16745e}
-main.editing{width:min(1000px,94%);margin-top:8px}
-.editing h1{font-size:30px}
-.editing p{display:none}
-#edit{text-align:left;margin-top:20px;padding:clamp(16px,3vw,28px)}
+#edit{text-align:left}
 #name{overflow-wrap:anywhere;display:block}
 #change{flex:none}
 .actions,.options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -73,24 +60,16 @@ main.editing{width:min(1000px,94%);margin-top:8px}
   #mergeActions button{flex:1;white-space:nowrap;padding:10px 8px}
   #mergeActions .options{width:100%;justify-content:space-between}
 }
-#tasks{display:flex;margin:18px 0;border-bottom:1px solid #dae6df;gap:20px}
-#tasks button{padding:8px 3px;border-bottom:3px solid transparent;font-size:16px;font-weight:600}
-#tasks button[aria-pressed=true]{border-color:#106b58;color:#106b58}
-#splitFields{display:grid;grid-template-columns:1fr 1.25fr 1.2fr 1.2fr;gap:14px}
 #splitFields label{font-size:14px;min-width:0}
 #splitFields select,#splitFields input{display:block;background:white;font:400 15px system-ui;color:inherit;width:100%;height:42px;border:1px solid #9bb9ae;border-radius:9px;margin-top:6px;padding:0 10px}
 #splitFields select:focus{outline-color:#106b58}
-#splitFields:has(#argField[hidden]){grid-template-columns:1fr 1.25fr 1fr}
 #splitHint{display:block;margin:8px 0 14px}
-#splitSummary{flex-wrap:wrap}
 #splitSummary small{display:block}
-#splitSave{margin:0;padding:11px 22px}
 #splitError{color:#b13b21;font-size:14px}
-#parts{max-height:185px;overflow:auto;padding:0;margin:12px 0 18px;border:1px solid #dae6df;border-radius:10px}
+#parts{overflow:auto;padding:0;margin:12px 0 18px;border:1px solid #dae6df;border-radius:10px}
 #parts:empty{display:none}
 #parts li{display:flex;align-items:center;padding:4px 10px;gap:10px}
 #parts li+li{border-top:1px solid #e4ebe7}
-#parts button:first-child{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;text-align:left;flex:1;min-width:0}
 #parts span{overflow-wrap:anywhere}
 #parts button:last-child{color:#106b58;flex:none}
 #parts li:has([aria-current=true]){background:#edf7f2;box-shadow:inset 3px 0 #168467}
@@ -100,15 +79,7 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 .cutting .thumb{cursor:pointer}
 .cutting .thumb[aria-pressed=true] .number::after{content:' · 切分';font-size:12px}
 #packing progress{width:100%;accent-color:#106b58;margin:16px 0}
-@media(max-width:760px){
-  #splitFields,#splitFields:has(#argField[hidden]){grid-template-columns:1fr 1fr;gap:10px}
-  #splitFields select,#splitFields input{padding:0 5px;font-size:14px}
-  #parts button:first-child{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px}
-  #parts span:first-child{grid-column:1/-1}
-  #splitSave{width:100%}
-}
-#form{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
-#form label,#hint{grid-column:1/-1}
+
 .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bar button{padding:7px 12px;border:1px solid #d3e3dd;border-radius:8px;background:white;color:#155f51;gap:5px}
 .bar button:hover:enabled{background:#ebf7f1;border-color:#93baac}
@@ -141,7 +112,6 @@ body.moving,body.moving *{cursor:grabbing!important}
   .tile.insert-before::after{left:-6px}
   .tile.insert-after::after{right:-6px}
 }
-.homeActions{justify-content:center;margin-top:14px}
 #batchList{padding:0;max-height:34vh;overflow:auto;list-style:none;border-block:1px solid #dfe6e1}
 #batchList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,40%);gap:12px;padding:9px 4px;font-size:14px;overflow-wrap:anywhere}
 #batchList li+li{border-top:1px solid #edf2f0}
@@ -150,7 +120,6 @@ body.moving,body.moving *{cursor:grabbing!important}
 #batchProgress{width:100%;accent-color:#106b58}
 #batchButton{background:#e5f4ee;color:#106b58;border-radius:8px;font-weight:600}
 @media(max-width:640px){#fileHeader .actions{flex-shrink:1}}
-.homeActions #demo{margin:0}
 .panel{text-align:left;padding:20px;margin-top:20px}
 .panel .row{flex-wrap:wrap}
 .panel .main,.bar .main{margin:0;background:#106b58;color:white;padding:10px 20px}
@@ -178,10 +147,8 @@ body.moving,body.moving *{cursor:grabbing!important}
 #stampView canvas{max-width:100%;max-height:52vh;box-shadow:0 2px 10px #25413315}
 @media(max-width:760px){.stampBody{grid-template-columns:1fr}#stampView canvas{max-height:32vh}}
 @media(max-width:520px){.toolDialog .fields{grid-template-columns:1fr 1fr}}
-#split:not([hidden])~#quick{display:none}
 label{font-weight:600}
 input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:13px;font-size:18px;outline-color:#12715c}
-#save{margin:0;min-width:200px;grid-row:2;grid-column:2}
 #tools{border-top:1px solid #e4ebe7;padding:14px 0;flex-wrap:wrap}
 #expand{padding:4px 0;font-weight:600;color:#106b58;font-size:16px}
 #expand[aria-expanded=false] svg{transform:rotate(-90deg)}
@@ -207,9 +174,6 @@ input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding
 #large canvas{max-height:100%;max-width:100%;object-fit:contain}
 #viewer #pick{background:#106b58;color:white}
 @media(max-width:620px){
-  header{padding:14px 4%}
-  #form{grid-template-columns:1fr}
-  #save{width:100%;grid-column:1;grid-row:4;margin-top:6px}
   #grid{padding:8px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
   #tools{gap:4px}
   #jump{gap:6px}
@@ -217,43 +181,44 @@ input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding
 }
 #status{margin:14px auto;color:#146651;font-size:15px}
 #status.error{color:#b13b21}
-.privacy{font-size:14px;margin-top:22px;color:#59726b}
-.privacy strong{display:flex;align-items:center;justify-content:center;gap:6px;color:#116b59;font-size:16px;margin-bottom:3px}
-footer{font-size:13px;border-top:1px solid #dee6df;max-width:720px;width:92%;padding:14px 0}
 dialog{width:min(500px,92%);padding:26px;color:inherit}
-dialog::backdrop{background:#10282255}
 pre{white-space:pre-wrap;font-size:12px}
 [hidden]{display:none!important}
+<!--workspaceStyles-->
 </style>
-<header><div class="brand"><!--logo-->PageCut</div>
-<button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button></header>
-<main>
-<h1 id="title">本地 PDF 工具箱</h1>
-<p>提取、拆分、合并和编辑 PDF，文件始终留在本机</p>
+<a class="skip" href="#workspace">跳至工作区</a>
+<header>
+<div class="topbar">
+<div class="brand"><!--logo-->PageCut</div>
+<nav aria-label="当前位置"><span class="divider"></span>
+<button id="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>工作台</button>
+<h1 id="title">本地 PDF 工具箱</h1></nav>
+<div class="utilities">
+<span class="local"><i></i>本地处理</span><span class="divider"></span>
+<button id="keys" aria-label="键盘快捷键" title="键盘快捷键"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15h8"/></svg></button>
+<button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button>
+</div></div></header>
+<main id="workspace" tabindex="-1">
 <input hidden type="file" multiple accept=".pdf,application/pdf" id="file">
-<section id="start">
+<section id="start" aria-label="工作台">
 <div id="drop">
-<svg class="art" viewBox="0 0 180 132" aria-hidden="true">
-<ellipse cx="90" cy="119" rx="57" ry="6" fill="#dbece5"/>
-<rect x="51" y="17" width="79" height="95" rx="8" fill="#9bd5bd" transform="rotate(14 90 65)"/>
-<g transform="rotate(-7 90 66)">
-<path d="M56 12h49l22 22v73q0 8-8 8H56q-8 0-8-8V20q0-8 8-8" fill="white" stroke="#76ab9d"/>
-<path d="M105 12v15q0 7 7 7h15" fill="#cde7dc" stroke="#76ab9d"/>
-<path d="M64 44h43M64 55h28M64 95h42" stroke="#bfd6cf" stroke-width="5"/>
-<rect x="34" y="65" width="59" height="25" fill="#ed694c" rx="5"/>
-<text x="46" y="83" font-family="Arial" font-size="17" font-weight="bold" fill="white">PDF</text></g>
-<path d="M26 33v14m-7-7h14m119 37v10m-5-5h10" stroke="#429b82" stroke-width="3"/>
-</svg>
-<h2>拖放 PDF 文件到这里</h2>
-<small>一份文件可选页编辑，多份文件可合并或批量处理</small>
-<button class="main" id="choose"><svg viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h5l3 3h7q2 0 2 2v10q0 1-2 1H5q-2 0-2-1M3 10h19"/></svg>选择 PDF 文件</button>
+<div class="blueprint" aria-hidden="true"></div>
+<!--folder-->
+<div class="welcome">
+<h1>本地 PDF 工具箱</h1>
+<p>将 PDF 或图片拖放到这里，开始处理文件。</p>
+<div class="openActions">
+<button id="choose" aria-keyshortcuts="Control+o Meta+o"><svg viewBox="0 0 24 24"><path d="M3 18V6q0-2 2-2h5l3 3h6q2 0 2 2v2M3 18l2-7h17l-2 8a2 2 0 0 1-2 1H5q-2 0-2-2Z"/></svg>打开文件</button>
+<button id="demo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none"/></svg>试用示例</button>
 </div>
-<div class="bar homeActions">
-<button id="imageChoose">图片转 PDF</button><button data-open="toImages">PDF 转图片</button>
-<button data-open="toStamp">添加水印</button><button data-open="splitTab">拆分 PDF</button>
-<button data-open="batchButton">批量处理</button>
-</div>
-<button id="demo">试用 200 页示例文件 →</button>
+</div></div>
+<div class="catalogHead">
+<h2>全部工具</h2>
+<div id="views" role="group" aria-label="工具布局">
+<button aria-label="网格视图" title="网格视图" aria-pressed="true" data-layout="grid"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+<button aria-label="列表视图" title="列表视图" aria-pressed="false" data-layout="list"><svg viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg></button>
+</div></div>
+<div id="catalog"></div>
 </section>
 <input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden>
 <section id="pictures" class="panel" hidden>
@@ -270,7 +235,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="row"><button id="photoSort">按文件名排序</button><div class="bar"><button id="photoOpen">生成后继续编辑</button><button id="photoSave" class="main">下载 PDF</button></div></div>
 </section>
 <section hidden id="edit">
-<div class="row" id="fileHeader"><div><strong id="name"></strong><small id="count"></small></div>
+<div class="row" id="fileHeader"><div class="fileMeta"><span class="fileType">PDF</span><div><strong id="name"></strong><small id="count"></small></div></div>
 <div class="actions"><button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加 PDF</button><button id="batchButton">批量处理</button><button id="change">更换文件</button></div></div>
 <div id="issues" role="alert"></div>
 <div id="merge" hidden>
@@ -288,6 +253,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <small id="modeHint" hidden>第一份为正面，第二份为背面。两份页数相同，或正面多一页。</small>
 <div id="modeError" role="alert"></div>
 </div>
+<div class="inspector" role="region" aria-label="页面操作">
 <div id="tasks" role="group" aria-label="单文件操作">
 <button id="extractTab" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="13" height="16" rx="2"/><path d="M8 8h5M8 12h3M9 22h9a2 2 0 0 0 2-2V7"/></svg>提取页面</button>
 <button id="splitTab" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/></svg>拆分 PDF</button>
@@ -308,20 +274,22 @@ pre{white-space:pre-wrap;font-size:12px}
 <ol id="parts" aria-label="拆分文件清单"></ol>
 </div>
 <form id="form">
-<label for="range">选择页码</label>
+<label for="range">选择页码 <span id="selectedCount"></span></label>
 <input id="range" placeholder="例如 50-80" autocomplete="off" aria-describedby="hint">
 <small id="hint">从第 1 页开始计数，包含首尾页。多段用逗号分隔，如 1, 5-8, 12。</small>
 <button class="main" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="saveLabel">下载 PDF</span></button>
 <div id="editPages" class="bar">
 <button type="button" id="turnLeft"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>左转 90°</button>
 <button type="button" id="turnRight"><svg viewBox="0 0 24 24"><path d="M21 4v6h-6M21 10a9 9 0 1 0-2 8"/></svg>右转 90°</button>
-<button type="button" id="removePages">删除选中页</button>
-<button type="button" id="undoEdit">撤销</button>
-<button type="button" id="toImages">PDF 转图片</button>
-<button type="button" id="toStamp">添加水印</button>
+<button type="button" id="removePages"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>删除选中页</button>
+<button type="button" id="undoEdit"><svg viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M3 10h11a6 6 0 0 1 0 12h-2"/></svg>撤销</button>
+<button type="button" id="toImages"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="15" cy="9" r="2"/><path d="m3 17 6-6 10 10"/></svg>PDF 转图片</button>
+<button type="button" id="toStamp"><svg viewBox="0 0 24 24"><path d="M12 2C10 5 5 11 5 15a7 7 0 0 0 14 0C19 11 14 5 12 2Z"/></svg>添加水印</button>
 <button type="button" id="whole" hidden>下载整份 PDF</button>
 </div>
 </form>
+</div>
+<div class="canvasPane" role="region" aria-label="文档预览">
 <div class="row" id="tools">
 <button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览<span id="previewName"></span></button>
 <form class="row" id="jump"><label for="pageNumber">跳至</label><input id="pageNumber" type="number" min="1" required value="1" aria-label="目标页码">页<button>定位</button></form>
@@ -336,14 +304,24 @@ pre{white-space:pre-wrap;font-size:12px}
 <div id="previewStatus" role="status"></div>
 <div id="grid" role="group" aria-label="页面缩略图"></div>
 </div>
+</div>
 </section>
 <div id="status" role="status"></div>
-<div class="privacy">
-<strong lang="en"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6"/></svg>Your PDFs stay yours.</strong>
-你的 PDF，始终留在你的设备上。
-</div>
 </main>
-<footer>PageCut 1.0<button id="license">开源许可 · MIT</button></footer>
+<footer><div class="footbar"><span><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>文件仅在此设备上处理，不会上传</span>
+<button id="license">开源许可 · MIT</button></div></footer>
+<dialog id="keyHelp" aria-labelledby="keyTitle">
+<div class="row"><h2 id="keyTitle">快捷键与操作</h2><button id="closeKeys">关闭</button></div>
+<dl><dt>工作台打开文件</dt><dd><kbd>Ctrl</kbd> + <kbd>O</kbd></dd>
+<dt>连续选页</dt><dd><kbd>Shift</kbd> + 单击</dd>
+<dt>放大页面</dt><dd>双击缩略图</dd>
+<dt>大图翻页</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+<dt>聚焦手柄后移动页面</dt><dd><kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>→</kbd></dd>
+<dt>移至开头或末尾</dt><dd><kbd>Alt</kbd> + <kbd>Home</kbd> / <kbd>End</kbd></dd>
+<dt>取消拖动或关闭弹窗</dt><dd><kbd>Esc</kbd></dd></dl></dialog>
+<dialog id="leave" aria-labelledby="leaveTitle">
+<h2 id="leaveTitle">返回工作台？</h2><p>当前文件和编辑记录将被清空。请先下载需要保留的结果。</p>
+<form method="dialog" class="bar"><button value="stay">继续编辑</button><button class="main" value="home">返回工作台</button></form></dialog>
 <template id="fileRow">
 <li class="entry">
 <div class="grip" draggable="true" title="拖动排序"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h.1M7 12h.1M7 19h.1M14 5h.1M14 12h.1M14 19h.1"/></svg><span></span></div>
@@ -439,13 +417,15 @@ pre{white-space:pre-wrap;font-size:12px}
 <dialog id="info"><div class="row"><strong>PageCut</strong><button id="close">关闭 ×</button></div>
 <div id="tips"><h2>如何提取页面？</h2>
 <ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
-点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
+使用「奇数页」「偶数页」「反选」「倒序」可快速调整选区。删除、旋转或移动后可撤销，点击「下载整份 PDF」保存全部编辑结果。点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
 <h2>如何调整页面顺序？</h2>
 在单份 PDF 的「提取页面」中拖动缩略图，按橙色插入线放下。触屏请拖右下角的六点手柄。选中多页后可勾选「成组移动已选页」。手柄获得焦点后可按 Alt + 左右方向键前后移动，或按 Alt + Home / End 移至首尾。排序后下载整份 PDF 可保留所有页面，下载选页仅导出勾选内容。
 <h2>如何拆分 PDF？</h2>
 选择一份 PDF 后切换到「拆分 PDF」。从原文件全部页面开始拆分，提取页码独立保留。自定义区间用分号分文件，如 1-3;4,6。可从清单单独下载，也可打包为 ZIP。
 <h2>如何合并 PDF？</h2>
 同时选择多份 PDF，或在选页时点击「添加 PDF」。拖动序号或点击箭头排序，为每份文件选页，预览合并结果后下载。交叉合并适用于分别扫描的正反面。<br>
+<h2>如何转换图片、加水印或批量处理？</h2>
+首页可直接选择图片转 PDF、PDF 转图片、添加水印或批量处理。已打开文档时可在编辑区选择对应操作。批量结果请在关闭窗口前下载。<br><br>
 暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
 <pre id="terms"><!--licenses--></pre></dialog>
 <!--scripts-->

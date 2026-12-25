@@ -4,33 +4,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob: 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:">
 <title>PageCut · 本地 PDF 工具箱</title>
+<meta name="description" content="在浏览器本地提取、拆分、合并和整理 PDF，支持图片互转、水印和批量处理。">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgdmlld0JveD0iMCAwIDk2IDk2IiBmaWxsPSJub25lIiBzdHJva2U9Im5vbmUiIGFyaWEtaGlkZGVuPSJ0cnVlIj4NCiAgPHJlY3Qgd2lkdGg9Ijk2IiBoZWlnaHQ9Ijk2IiByeD0iMjMiIGZpbGw9IiMxMTZiNTkiLz4NCiAgPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTIyIDIxYTcgNyAwIDAgMSA3LTdoMjZsMTkgMTl2NDFhNyA3IDAgMCAxLTcgN0gyOWE3IDcgMCAwIDEtNy03eiIvPg0KICA8cGF0aCBmaWxsPSIjOTFkZmJkIiBkPSJNNTUgMTR2MTNhNiA2IDAgMCAwIDYgNmgxM3oiLz4NCiAgPGcgc3Ryb2tlPSIjMTE2YjU5IiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCI+DQogICAgPGNpcmNsZSBjeD0iMzQiIGN5PSI0MyIgcj0iNyIvPg0KICAgIDxjaXJjbGUgY3g9IjM0IiBjeT0iNjYiIHI9IjciLz4NCiAgICA8cGF0aCBkPSJtNDAgNDcgMjUgMTdNNDAgNjJsMjUtMTciLz4NCiAgPC9nPg0KICA8Y2lyY2xlIGN4PSI1MSIgY3k9IjU0LjUiIHI9IjIuMyIgZmlsbD0iI2ZmZiIvPg0KPC9zdmc+DQo=">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f8f9f6;color:#183633;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
-header,footer,.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header,footer{max-width:1120px;margin:auto;padding:24px 5%}
-.brand{font:bold 23px Arial;letter-spacing:-1px}
-.brand svg{width:40px;height:40px;stroke:none}
+.row,button,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-button{font:inherit;cursor:pointer;color:#48625e;border:none;background:none;font-size:14px;justify-content:center;padding:8px}
+button{font:inherit;cursor:pointer;border:none;background:none;font-size:14px;justify-content:center;padding:8px}
 button:hover{color:#098365}
-main{width:min(720px,92%);margin:clamp(25px,7vh,90px) auto 50px;text-align:center}
-h1{font-size:clamp(30px,5vw,44px);letter-spacing:-1px;margin:0}
-p,small,footer{color:#627573}
-p{margin:6px 0 32px}
-section,dialog{background:white;border:1px solid #dfe6e1;border-radius:24px;padding:16px;box-shadow:0 12px 38px #1d433509}
-#drop{border:2px dashed #a0c7b9;border-radius:16px;background:radial-gradient(#cfe5dc 0.8px,transparent 1px) 0 0/18px 18px,#f1f8f4;padding:34px 8px 40px;cursor:pointer}
-#drop:hover,#drop.over{background-color:#e1f3ea;border-color:#168467}
-.art{display:block;margin:auto;width:180px;height:132px;stroke:none}
+section,dialog{background:white;border:1px solid var(--line)}
 h2{font-size:21px;margin:10px 0 4px}
 .main{margin:22px auto 0;padding:13px 30px;background:#106b58;color:white;border-radius:12px;font-size:16px;font-weight:600;box-shadow:0 3px 5px #164d3b18}
 .main:hover{background:#095345;color:white}
 button:disabled{opacity:.5;cursor:default}
-#demo{margin:10px auto -4px;color:#16745e}
-main.editing{width:min(1000px,94%);margin-top:8px}
-.editing h1{font-size:30px}
-.editing p{display:none}
-#edit{text-align:left;margin-top:20px;padding:clamp(16px,3vw,28px)}
+#edit{text-align:left}
 #name{overflow-wrap:anywhere;display:block}
 #change{flex:none}
 .actions,.options{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -73,24 +60,16 @@ main.editing{width:min(1000px,94%);margin-top:8px}
   #mergeActions button{flex:1;white-space:nowrap;padding:10px 8px}
   #mergeActions .options{width:100%;justify-content:space-between}
 }
-#tasks{display:flex;margin:18px 0;border-bottom:1px solid #dae6df;gap:20px}
-#tasks button{padding:8px 3px;border-bottom:3px solid transparent;font-size:16px;font-weight:600}
-#tasks button[aria-pressed=true]{border-color:#106b58;color:#106b58}
-#splitFields{display:grid;grid-template-columns:1fr 1.25fr 1.2fr 1.2fr;gap:14px}
 #splitFields label{font-size:14px;min-width:0}
 #splitFields select,#splitFields input{display:block;background:white;font:400 15px system-ui;color:inherit;width:100%;height:42px;border:1px solid #9bb9ae;border-radius:9px;margin-top:6px;padding:0 10px}
 #splitFields select:focus{outline-color:#106b58}
-#splitFields:has(#argField[hidden]){grid-template-columns:1fr 1.25fr 1fr}
 #splitHint{display:block;margin:8px 0 14px}
-#splitSummary{flex-wrap:wrap}
 #splitSummary small{display:block}
-#splitSave{margin:0;padding:11px 22px}
 #splitError{color:#b13b21;font-size:14px}
-#parts{max-height:185px;overflow:auto;padding:0;margin:12px 0 18px;border:1px solid #dae6df;border-radius:10px}
+#parts{overflow:auto;padding:0;margin:12px 0 18px;border:1px solid #dae6df;border-radius:10px}
 #parts:empty{display:none}
 #parts li{display:flex;align-items:center;padding:4px 10px;gap:10px}
 #parts li+li{border-top:1px solid #e4ebe7}
-#parts button:first-child{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;text-align:left;flex:1;min-width:0}
 #parts span{overflow-wrap:anywhere}
 #parts button:last-child{color:#106b58;flex:none}
 #parts li:has([aria-current=true]){background:#edf7f2;box-shadow:inset 3px 0 #168467}
@@ -100,15 +79,7 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 .cutting .thumb{cursor:pointer}
 .cutting .thumb[aria-pressed=true] .number::after{content:' · 切分';font-size:12px}
 #packing progress{width:100%;accent-color:#106b58;margin:16px 0}
-@media(max-width:760px){
-  #splitFields,#splitFields:has(#argField[hidden]){grid-template-columns:1fr 1fr;gap:10px}
-  #splitFields select,#splitFields input{padding:0 5px;font-size:14px}
-  #parts button:first-child{grid-template-columns:minmax(0,1fr) auto;gap:3px 8px}
-  #parts span:first-child{grid-column:1/-1}
-  #splitSave{width:100%}
-}
-#form{margin:18px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px}
-#form label,#hint{grid-column:1/-1}
+
 .bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bar button{padding:7px 12px;border:1px solid #d3e3dd;border-radius:8px;background:white;color:#155f51;gap:5px}
 .bar button:hover:enabled{background:#ebf7f1;border-color:#93baac}
@@ -141,7 +112,6 @@ body.moving,body.moving *{cursor:grabbing!important}
   .tile.insert-before::after{left:-6px}
   .tile.insert-after::after{right:-6px}
 }
-.homeActions{justify-content:center;margin-top:14px}
 #batchList{padding:0;max-height:34vh;overflow:auto;list-style:none;border-block:1px solid #dfe6e1}
 #batchList li{display:grid;grid-template-columns:minmax(0,1fr) minmax(95px,40%);gap:12px;padding:9px 4px;font-size:14px;overflow-wrap:anywhere}
 #batchList li+li{border-top:1px solid #edf2f0}
@@ -150,7 +120,6 @@ body.moving,body.moving *{cursor:grabbing!important}
 #batchProgress{width:100%;accent-color:#106b58}
 #batchButton{background:#e5f4ee;color:#106b58;border-radius:8px;font-weight:600}
 @media(max-width:640px){#fileHeader .actions{flex-shrink:1}}
-.homeActions #demo{margin:0}
 .panel{text-align:left;padding:20px;margin-top:20px}
 .panel .row{flex-wrap:wrap}
 .panel .main,.bar .main{margin:0;background:#106b58;color:white;padding:10px 20px}
@@ -178,10 +147,8 @@ body.moving,body.moving *{cursor:grabbing!important}
 #stampView canvas{max-width:100%;max-height:52vh;box-shadow:0 2px 10px #25413315}
 @media(max-width:760px){.stampBody{grid-template-columns:1fr}#stampView canvas{max-height:32vh}}
 @media(max-width:520px){.toolDialog .fields{grid-template-columns:1fr 1fr}}
-#split:not([hidden])~#quick{display:none}
 label{font-weight:600}
 input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:13px;font-size:18px;outline-color:#12715c}
-#save{margin:0;min-width:200px;grid-row:2;grid-column:2}
 #tools{border-top:1px solid #e4ebe7;padding:14px 0;flex-wrap:wrap}
 #expand{padding:4px 0;font-weight:600;color:#106b58;font-size:16px}
 #expand[aria-expanded=false] svg{transform:rotate(-90deg)}
@@ -207,9 +174,6 @@ input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding
 #large canvas{max-height:100%;max-width:100%;object-fit:contain}
 #viewer #pick{background:#106b58;color:white}
 @media(max-width:620px){
-  header{padding:14px 4%}
-  #form{grid-template-columns:1fr}
-  #save{width:100%;grid-column:1;grid-row:4;margin-top:6px}
   #grid{padding:8px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
   #tools{gap:4px}
   #jump{gap:6px}
@@ -217,15 +181,306 @@ input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding
 }
 #status{margin:14px auto;color:#146651;font-size:15px}
 #status.error{color:#b13b21}
-.privacy{font-size:14px;margin-top:22px;color:#59726b}
-.privacy strong{display:flex;align-items:center;justify-content:center;gap:6px;color:#116b59;font-size:16px;margin-bottom:3px}
-footer{font-size:13px;border-top:1px solid #dee6df;max-width:720px;width:92%;padding:14px 0}
 dialog{width:min(500px,92%);padding:26px;color:inherit}
-dialog::backdrop{background:#10282255}
 pre{white-space:pre-wrap;font-size:12px}
 [hidden]{display:none!important}
+/* Shared shell and document surfaces. Everything ships in the offline build. */
+:root{
+  --ink:#192e32;
+  --muted:#63747c;
+  --green:#087964;
+  --line:#dfe6e7;
+  --soft:#eff5f3;
+  --elevation:0 1px 3px #16393708,0 5px 16px #16393705;
+  --shell:min(1160px,91%);
+  --wide:min(1460px,94%);
+}
+body{margin:0;min-height:100dvh;display:flex;flex-direction:column;background:#f3f6f7;color:var(--ink);font:15px/1.55 "Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,p{margin:0;text-wrap:balance}
+p,small,footer{color:var(--muted)}
+small{font-size:13px}
+button{border-radius:8px;color:#41555b;font-weight:500;transition:background-color .16s,color .16s,border-color .16s,transform .16s,box-shadow .16s}
+button:hover:enabled{background:#edf3f2;color:var(--green)}
+button:active:enabled{transform:translateY(1px)}
+button:disabled{opacity:.45}
+:focus-visible{outline:3px solid #38ae98;outline-offset:3px}
+button svg,nav svg,footer svg{flex:none;width:18px;height:18px}
+.skip{position:fixed;z-index:10;left:12px;top:8px;padding:10px;border-radius:6px;background:white;transform:translateY(-150%)}
+.skip:focus{transform:none}
+header,footer{display:block;width:100%;padding:0;max-width:none;margin:0}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.topbar,.footbar,.utilities,nav,.local,.footbar span,.catalogHead,#views,.openActions,.fileMeta{display:flex;align-items:center}
+.topbar,.footbar{width:var(--shell);margin:auto}
+body:has(.editing) :is(.topbar,.footbar){width:var(--wide)}
+.topbar{height:72px;gap:24px}
+.brand{font:700 25px/1 "Segoe UI",Arial,sans-serif;letter-spacing:-1.2px;color:#142b30;gap:10px}
+.brand svg{stroke:none;width:36px;height:36px;filter:drop-shadow(0 2px 2px #05544318)}
+.divider{display:block;height:20px;width:1px;flex:none;background:var(--line)}
+nav{gap:17px}
+#home{font-size:14px;gap:8px;color:var(--green);font-weight:600}
+#title{display:none;font-size:15px;font-weight:600;letter-spacing:0}
+body:has(.editing) #title{display:flex;align-items:center;gap:18px}
+body:has(.editing) #title:before{content:"/";color:#bac6ca;font-weight:400}
+body:has(.editing) #home{color:var(--muted)}
+.utilities{margin-left:auto;gap:8px}
+.utilities .divider{margin:0 6px 0 14px}
+.local{font-weight:500;gap:9px;color:#46645f;font-size:13px}
+.local i{width:7px;height:7px;border-radius:50%;background:#18a779;box-shadow:0 0 0 4px #e5f7ef}
+#keys svg{width:21px;height:21px}
+#help{gap:7px;padding-right:5px}
+main{width:var(--shell);margin:clamp(26px,4vh,46px) auto 38px;text-align:left;outline:none}
+footer{margin-top:auto;font-size:13px;border:none}
+.footbar{border-top:1px solid #dce4e6;justify-content:space-between;padding:14px 0 18px}
+.footbar span{gap:8px}
+.footbar svg{width:16px;height:16px}
+#license{font-size:13px;color:var(--muted)}
+#start{border:none;background:none;border-radius:0;padding:0;box-shadow:none}
+#drop{
+  overflow:hidden;isolation:isolate;position:relative;display:flex;align-items:center;
+  min-height:clamp(248px,30vh,306px);padding:38px clamp(36px,4.4vw,68px);
+  border:0;border-radius:22px;color:#fff;cursor:pointer;
+  background:radial-gradient(ellipse 48% 155% at 78% 22%,#1c8c78 0%,transparent 79%),
+    radial-gradient(ellipse 36% 130% at 0 120%,#0f6559,transparent),linear-gradient(112deg,#0a302e,#09493f 62%,#07584e);
+  box-shadow:0 12px 24px -14px #06352f4d,inset 0 1px 1px #ffffff36
+}
+#drop:before,#drop:after{content:"";position:absolute;pointer-events:none}
+#drop:before{inset:0;z-index:-1;background:radial-gradient(#d1fff94a .8px,transparent 1px) 0 0/17px 17px;mask-image:linear-gradient(100deg,transparent 24%,black 85%);opacity:.66}
+#drop:after{inset:10px;border:2px dashed transparent;border-radius:15px}
+#drop.over:after{border-color:#b4ffe8}
+.blueprint{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+.blueprint:before,.blueprint:after{content:"";position:absolute;width:86%;aspect-ratio:2.5;border-radius:50%;top:20%;left:30%;transform:rotate(-18deg);border:1px solid #b2ffec35;box-shadow:0 10px 0 -9px #b2ffec42,0 22px 0 -21px #b2ffec38,0 34px 0 -33px #b2ffec2e,0 46px 0 -45px #b2ffec22}
+.blueprint:after{top:-95%;left:38%;transform:rotate(-24deg)}
+#drop .folderArt{position:absolute;right:2%;top:4%;height:90%;width:43%;stroke:none;overflow:visible;transition:transform .35s}
+#drop:is(:hover,.over) .folderArt{transform:translateY(-4px) rotate(1.5deg)}
+.welcome{position:relative;max-width:58%}
+.welcome h1{font-size:clamp(33px,3vw,43px);letter-spacing:-1.1px;line-height:1.25;font-weight:700}
+.welcome p{font-size:16px;color:#c5e4dc;margin:14px 0 30px}
+.openActions{gap:13px;flex-wrap:wrap}
+.openActions button{height:46px;padding:0 23px;gap:10px;font-weight:600;font-size:15px;border-radius:10px}
+#choose{background:#f5fffc;color:#0b4c40;box-shadow:0 3px 9px #021d1940}
+#choose:hover{background:#dcfff1}
+#demo{margin:0;background:#ffffff0f;border:1px solid #cefff456;color:white}
+#demo:hover{background:#ffffff22}
+.openActions svg{width:20px;height:20px}
+.catalogHead{justify-content:space-between;margin:clamp(28px,4.3vh,46px) 0 18px}
+.catalogHead h2{font-size:21px;letter-spacing:-.3px}
+#views{background:#e5ebed;padding:3px;border-radius:9px;gap:2px}
+#views button{padding:6px 10px;border-radius:6px;color:#63777f}
+#views [aria-pressed=true]{background:white;box-shadow:0 1px 4px #102a3121;color:#126e60}
+#catalog{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+.tool{
+  --tone:#087d69;--wash:#ddf6eb;--tint:#effcf6;
+  background:white;border:1px solid #dee6e7;border-radius:15px;
+  display:flex;align-items:flex-start;justify-content:space-between;flex-direction:column;
+  position:relative;text-align:left;gap:17px;min-width:0;padding:22px 23px;box-shadow:var(--elevation)
+}
+.blue{--tone:#366bc6;--wash:#dfeaff;--tint:#f0f6ff}
+.orange{--tone:#b95b20;--wash:#ffead6;--tint:#fff5e8}
+.iris{--tone:#7052b5;--wash:#ede6fc;--tint:#f6f3ff}
+.toolIcon{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:13px;color:var(--tone);background:linear-gradient(140deg,var(--tint),var(--wash));box-shadow:inset 0 0 0 1px var(--wash)}
+.toolIcon svg{width:25px;height:25px;stroke-width:1.75}
+.toolLabel{display:grid;gap:5px;min-width:0}
+.toolLabel strong{font-size:17px;color:var(--ink);line-height:1.4}
+.toolLabel small{font-size:14px;font-weight:400;color:#65767f}
+.toolArrow{position:absolute;top:22px;right:20px;color:#97a8ae;transition:transform .2s,color .2s}
+.tool:hover:enabled,.tool:focus-visible{background:white;border-color:#a0c8be;box-shadow:0 9px 24px #0b483d10;transform:translateY(-2px)}
+.tool:active:enabled{transform:none}
+.tool:is(:hover,:focus-visible) .toolArrow{transform:translate(2px,-2px);color:var(--tone)}
+#catalog.asList{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}
+.asList .tool{align-items:center;justify-content:flex-start;flex-direction:row;padding:14px 18px}
+.asList .toolArrow{position:static;margin-left:auto}
+#status{overflow-wrap:anywhere}
+#status:empty{display:none}
+/* Document workspace */
+main.editing{width:var(--wide);margin:22px auto 30px}
+.panel,#edit,dialog{border-radius:16px;border-color:var(--line);box-shadow:var(--elevation)}
+.panel{margin:0;padding:24px}
+#edit{margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) clamp(330px,28vw,386px);gap:0;align-items:start}
+#edit>*{min-width:0}
+#fileHeader,#issues,#merge,#edit>#status{grid-column:1/-1}
+#fileHeader{padding:16px 22px;border-bottom:1px solid var(--line)}
+.fileMeta{gap:13px;min-width:0}
+.fileMeta>div{min-width:0}
+.fileType{color:#b8483a;letter-spacing:.2px;font-weight:700;font-size:11px;border:1px solid #f9d6cc;background:#fff1ec;display:grid;place-items:center;width:36px;height:42px;flex:none;border-radius:7px}
+#name{font-size:16px;line-height:1.5}
+#issues:not(:empty),#edit>#status{margin:12px 22px}
+#add,#inspect,#batchButton,#change{padding:8px 13px;background:white;border:1px solid #dbe4e5;color:#40575b;font-weight:500}
+#fileHeader button:hover,#inspect:hover{background:#eff7f5;border-color:#add4ca}
+#add{color:#096550}
+#merge{padding:0 22px;border-bottom:1px solid var(--line)}
+#files{max-height:40vh;overflow:auto}
+.inspector{grid-column:2;grid-row:3;align-self:stretch;padding:20px;border-left:1px solid var(--line)}
+.canvasPane{grid-column:1;grid-row:3;padding:18px 22px 22px}
+#edit:has(#merge:not([hidden])){grid-template-columns:1fr}
+#edit:has(#merge:not([hidden])) .inspector{display:none}
+#edit:has(#merge:not([hidden])) .canvasPane{grid-row:auto}
+#tools{padding:0 0 12px;border:none;gap:8px}
+#expand{color:var(--ink);font-weight:600}
+#expand:hover{background:none;color:var(--green)}
+#jump button,#quick button,#viewer button{color:#354f55;background:#f4f7f8;border:1px solid var(--line)}
+#quick button:hover,#jump button:hover,#viewer button:hover{color:#075b4d;background:#e9f6f1;border-color:#a3cbbf}
+#quick button{font-size:13px;padding:6px 10px}
+#groupOption{font-size:13px}
+#previewStatus{font-size:13px;margin:0 0 13px}
+#grid{--column:136px;grid-template-columns:repeat(auto-fill,minmax(var(--column),1fr));background:#edf1f3;padding:18px;gap:18px 14px;border-color:#dce4e7;max-height:clamp(352px,calc(100dvh - 360px),900px);scrollbar-color:#c2d0d2 transparent}
+.sheet{border-color:#dbe4e5;border-radius:6px;box-shadow:0 2px 5px #132e360e}
+.thumb{transition:border-color .15s,background-color .15s}
+.thumb:active:enabled,.pageGrip:active:enabled{transform:none}
+.thumb:hover:enabled{background:#e0ebe9}
+.thumb[aria-pressed=true]:hover:enabled{background:#106b58;color:white}
+.pageGrip:hover:enabled{color:#096550;background:#e5f4ee}
+#tasks{display:flex;gap:4px;background:#eaf0f1;padding:4px;margin:0 0 22px;border-radius:10px}
+#tasks button{font-size:14px;flex:1;gap:6px;padding:8px 4px;border:none}
+#tasks button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #0b394816;color:#0b705e}
+#form{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:0}
+#form label{display:flex;align-items:center;justify-content:space-between}
+#selectedCount{font-weight:500;font-size:13px;color:var(--green)}
+#hint{font-size:13px}
+input:not([type=checkbox]),.entry input,#mode,#splitFields :is(input,select),.fields :is(input,select){border-color:#cad7d9;border-radius:8px;font-family:inherit;color:var(--ink)}
+#range{font-size:16px;padding:11px}
+#editPages{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding-top:19px;border-top:1px solid var(--line)}
+#editPages button{padding:10px 4px;font-size:14px}
+#editPages #whole{grid-column:1/-1;margin:10px 0 0;padding:12px;background:#e4f4ef;color:var(--green);border-color:#c5e5da}
+#editPages #whole:hover{background:#d2eee5}
+.main,#mergeSave,#splitSave,#save,.bar .main,.panel .main{border-radius:9px;background:var(--green);color:white;font-size:15px;font-weight:600;box-shadow:0 2px 4px #0b634316}
+.main:hover:enabled,#mergeSave:hover:enabled,#splitSave:hover:enabled,#save:hover:enabled{background:#075a4d;color:white}
+#save{order:3;margin:5px 0 0;padding:13px 8px;min-width:0}
+.inspector #status{margin:12px 0 0;font-size:13px}
+#splitFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 9px}
+#edit:has(#split:not([hidden])) #quick{display:none}
+#splitFields:has(#argField[hidden]) label:first-child{grid-column:1/-1}
+#splitFields select,#splitFields input{padding:6px;font-size:14px}
+#splitSummary{display:grid;gap:10px;justify-content:stretch}
+#parts{max-height:clamp(165px,calc(100dvh - 636px),400px)}
+#parts li{gap:2px;padding:5px}
+#parts button:first-child{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;flex:1;min-width:0;gap:3px 8px;font-size:13px}
+#parts span:first-child{grid-column:1/-1}
+#parts span:not(:first-child){font-size:12px;color:var(--muted)}
+#splitSave{width:100%;margin:0}
+#photos{grid-template-columns:repeat(auto-fill,minmax(202px,1fr))}
+#photos img{height:clamp(158px,23vh,236px)}
+#photos li{padding:12px;border-color:var(--line)}
+#photos span{margin:10px 0 4px}
+#photos .row{gap:2px}
+#photos button{font-size:13px}
+dialog{padding:25px;box-shadow:0 24px 90px #0e293848,0 3px 12px #11313112;max-height:92dvh}
+dialog::backdrop{background:#122d3880;backdrop-filter:blur(4px)}
+dialog h2{font-size:20px}
+dialog h2:not(:first-child){margin-top:20px}
+#info{width:min(650px,94%);line-height:1.8}
+#tips{font-size:14px;color:#40585c;margin-top:14px}
+#tips h2{color:var(--ink);font-size:17px;margin-bottom:6px}
+#keyHelp dl{display:grid;grid-template-columns:1fr auto;align-items:center;gap:15px 10px;font-size:14px;margin:24px 0 4px}
+#keyHelp dd{margin:0;text-align:right}
+kbd{font:600 12px "Segoe UI",sans-serif;padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:#f2f6f6;box-shadow:0 1px 0 #cbd6d6}
+#leave p{margin:14px 0 20px}
+#leave .bar{justify-content:flex-end}
+#start[inert],#edit[aria-busy=true],#pictures[inert]{cursor:progress}
+body:has(main [inert]:is(#start,#edit,#pictures):not([hidden])) header::after{
+  content:"";position:fixed;inset:0 0 auto;height:3px;z-index:2;
+  background:linear-gradient(90deg,transparent,var(--green),transparent) no-repeat;
+  background-size:45% 100%;animation:working 1.15s linear infinite
+}
+@keyframes working{from{background-position:-85% 0}to{background-position:185% 0}}
+@media(min-width:941px) and (max-height:820px){
+  .topbar{height:62px}
+  main{margin:23px auto}
+  #drop{min-height:223px;padding-block:30px}
+  .welcome h1{font-size:36px}
+  .welcome p{margin:10px 0 23px}
+  .catalogHead{margin:22px 0 12px}
+  .tool{padding:16px 20px;gap:12px}
+  .toolIcon{width:40px;height:40px}
+  .toolIcon svg{width:22px;height:22px}
+  .toolLabel{gap:3px}
+  .footbar{padding:7px 0}
+}
+@media(max-width:1080px){
+  #catalog{gap:12px}
+  .tool{padding:18px 16px}
+  .toolLabel small{font-size:12px}
+  .canvasPane{padding:16px}
+  #grid{--column:118px;padding:12px}
+}
+@media(max-width:940px){
+  :root{--shell:93%;--wide:95%}
+  .topbar{height:64px;gap:12px}
+  nav{gap:5px}
+  .tool{gap:12px}
+  #catalog{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tool{flex-direction:row;align-items:center;justify-content:flex-start;padding:18px}
+  .toolArrow{display:none}
+  .toolLabel small{font-size:13px}
+  #edit{grid-template-columns:1fr}
+  .inspector{grid-column:1;grid-row:auto;border-left:0;border-bottom:1px solid var(--line)}
+  .canvasPane{grid-row:auto}
+  #editPages{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding-top:12px}
+  #editPages #whole{grid-column:1/-1}
+  #fileHeader{flex-wrap:wrap}
+  #grid{max-height:55dvh}
+  #tools,#quick{gap:6px}
+}
+@media(max-width:680px){
+  .topbar{height:58px}
+  .brand{font-size:21px;gap:7px}
+  .brand svg{width:31px;height:31px}
+  .utilities{gap:3px}
+  .utilities .divider,.utilities .local,nav,#keys{display:none}
+  body:has(.editing) nav{display:flex}
+  body:has(.editing) #title{display:none}
+  #home,#help{font-size:13px;gap:5px;padding:6px}
+  main,main.editing{width:94%;margin:16px auto 22px}
+  #drop{min-height:213px;border-radius:15px;padding:26px 20px}
+  .welcome{max-width:100%;width:100%}
+  .welcome h1{font-size:26px;letter-spacing:-.5px}
+  .welcome p{font-size:13px;max-width:60%;margin:10px 0 24px;text-wrap:pretty}
+  #drop .folderArt{width:49%;right:-5%;top:6%;height:55%}
+  .openActions{gap:9px}
+  .openActions button{height:41px;font-size:14px;gap:7px;padding:0 15px}
+  .catalogHead{margin:21px 0 13px}
+  .catalogHead h2{font-size:18px}
+  #catalog{gap:10px}
+  .tool{flex-direction:column;align-items:flex-start;padding:15px 13px;gap:11px;border-radius:12px}
+  .toolIcon{width:39px;height:39px;border-radius:11px}
+  .toolIcon svg{width:22px;height:22px}
+  .toolLabel strong{font-size:15px}
+  .toolLabel small{font-size:12px;text-wrap:balance}
+  #catalog.asList{grid-template-columns:1fr}
+  .footbar span{font-size:11px;gap:4px}
+  #license{font-size:11px;padding:5px}
+  #fileHeader,.inspector,.canvasPane,.panel{padding:13px}
+  #fileHeader .actions{gap:6px}
+  #fileHeader button{font-size:13px;padding:7px}
+  #tasks{margin-bottom:12px}
+  #merge{padding:0 12px}
+  #editPages{grid-template-columns:1fr 1fr;gap:6px}
+  #grid{--column:108px;gap:12px 9px;padding:9px}
+  #groupOption{margin:4px 0 0}
+  #previewName{font-size:12px}
+  #previewStatus{font-size:12px}
+  .fields{grid-template-columns:1fr 1fr}
+  .fields label{font-size:13px}
+  dialog,.toolDialog{padding:16px}
+  #photos{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #photos .row{gap:0}
+  #photos img{height:140px}
+  #photos li{padding:7px}
+  #photos button{font-size:12px}
+}
+@media(max-width:390px){
+  .topbar{gap:4px}
+  nav .divider{display:none}
+  #fileHeader #add svg{display:none}
+  #grid{--column:96px}
+  .openActions button{padding:0 11px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
 </style>
-<header><div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="none" aria-hidden="true">
+<a class="skip" href="#workspace">跳至工作区</a>
+<header>
+<div class="topbar">
+<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" fill="none" stroke="none" aria-hidden="true">
   <rect width="96" height="96" rx="23" fill="#116b59"/>
   <path fill="#fff" d="M22 21a7 7 0 0 1 7-7h26l19 19v41a7 7 0 0 1-7 7H29a7 7 0 0 1-7-7z"/>
   <path fill="#91dfbd" d="M55 14v13a6 6 0 0 0 6 6h13z"/>
@@ -236,34 +491,86 @@ pre{white-space:pre-wrap;font-size:12px}
   </g>
   <circle cx="51" cy="54.5" r="2.3" fill="#fff"/>
 </svg>PageCut</div>
-<button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button></header>
-<main>
-<h1 id="title">本地 PDF 工具箱</h1>
-<p>提取、拆分、合并和编辑 PDF，文件始终留在本机</p>
+<nav aria-label="当前位置"><span class="divider"></span>
+<button id="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>工作台</button>
+<h1 id="title">本地 PDF 工具箱</h1></nav>
+<div class="utilities">
+<span class="local"><i></i>本地处理</span><span class="divider"></span>
+<button id="keys" aria-label="键盘快捷键" title="键盘快捷键"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15h8"/></svg></button>
+<button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01"/></svg>使用帮助</button>
+</div></div></header>
+<main id="workspace" tabindex="-1">
 <input hidden type="file" multiple accept=".pdf,application/pdf" id="file">
-<section id="start">
+<section id="start" aria-label="工作台">
 <div id="drop">
-<svg class="art" viewBox="0 0 180 132" aria-hidden="true">
-<ellipse cx="90" cy="119" rx="57" ry="6" fill="#dbece5"/>
-<rect x="51" y="17" width="79" height="95" rx="8" fill="#9bd5bd" transform="rotate(14 90 65)"/>
-<g transform="rotate(-7 90 66)">
-<path d="M56 12h49l22 22v73q0 8-8 8H56q-8 0-8-8V20q0-8 8-8" fill="white" stroke="#76ab9d"/>
-<path d="M105 12v15q0 7 7 7h15" fill="#cde7dc" stroke="#76ab9d"/>
-<path d="M64 44h43M64 55h28M64 95h42" stroke="#bfd6cf" stroke-width="5"/>
-<rect x="34" y="65" width="59" height="25" fill="#ed694c" rx="5"/>
-<text x="46" y="83" font-family="Arial" font-size="17" font-weight="bold" fill="white">PDF</text></g>
-<path d="M26 33v14m-7-7h14m119 37v10m-5-5h10" stroke="#429b82" stroke-width="3"/>
+<div class="blueprint" aria-hidden="true"></div>
+<svg class="folderArt" viewBox="0 0 510 300" fill="none" stroke="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2=".6" y2="1">
+      <stop stop-color="#a6ffe0"/><stop offset=".22" stop-color="#51cda9"/><stop offset="1" stop-color="#00614e"/>
+    </linearGradient>
+    <linearGradient id="page" x1=".34" y1="0" x2=".54" y2="1">
+      <stop stop-color="white"/><stop offset=".5" stop-color="#f1f8fa"/><stop offset="1" stop-color="#b1cdca"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="1" x2=".85" y2=".18">
+      <stop stop-color="#bbccd0"/><stop offset=".54" stop-color="#fff"/><stop offset="1" stop-color="#daeaec"/>
+    </linearGradient>
+    <linearGradient id="cover" x1=".18" y1="0" x2=".54" y2="1">
+      <stop stop-color="#9af7d7" stop-opacity=".9"/><stop offset=".28" stop-color="#4cdebb" stop-opacity=".94"/><stop offset=".75" stop-color="#0baf8c"/><stop offset="1" stop-color="#039073"/>
+    </linearGradient>
+    <linearGradient id="edge"><stop stop-color="#c6fff0"/><stop offset=".64" stop-color="#dcffef"/><stop offset="1" stop-color="#66d8b5"/></linearGradient>
+    <linearGradient id="tag" x2=".4" y2="1"><stop stop-color="#ff927a"/><stop offset="1" stop-color="#e74633"/></linearGradient>
+    <filter id="soft" x="-80%" y="-100%" width="260%" height="300%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="paperShadow" x="-50%" y="-50%" width="200%" height="220%"><feDropShadow dx="-3" dy="6" stdDeviation="6" flood-color="#042f2a" flood-opacity=".32"/></filter>
+    <pattern id="ribs" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1 0v4" stroke="#fff" stroke-opacity=".13" stroke-width=".8"/></pattern>
+    <path id="flap" d="M-4 190 18 74Q20 60 34 60H126Q134 60 142 52L153 40Q160 34 168 34H248Q262 34 259 49L234 183Q231 196 218 196H8Q-5 196-4 190Z"/>
+  </defs>
+  <ellipse cx="257" cy="260" rx="146" ry="12" transform="rotate(-6 257 260)" fill="#001c1b" opacity=".62" filter="url(#soft)"/>
+  <g transform="translate(123 85) rotate(-7) skewX(-2)">
+    <path d="M0 184-15 5Q-16-9-2-9H69Q76-9 82-2L96 12Q102 18 109 18H208Q219 18 220 30L233 182Q233 196 219 196H12Q1 196 0 184Z" fill="url(#back)" stroke="#94ebcc" stroke-width="1.4"/>
+    <g transform="translate(49 -15) rotate(12 86 120)" filter="url(#paperShadow)">
+      <rect width="158" height="190" rx="9" fill="#aad5d0" stroke="#effffb" stroke-width="1.6"/>
+      <rect x="8" y="8" width="145" height="178" rx="7" fill="#f4fffc"/>
+    </g>
+    <g transform="translate(35 -32) rotate(-5 90 100)" filter="url(#paperShadow)">
+      <rect width="158" height="192" rx="9" fill="#d9efe9" stroke="#fff" stroke-width="1.5"/>
+    </g>
+    <g transform="translate(54 -41) rotate(6 75 150)" filter="url(#paperShadow)">
+      <path d="M0 10Q0 0 10 0H122L160 39V190H0Z" fill="url(#page)" stroke="#fff" stroke-width="1.5"/>
+      <path d="M119 0 160 41H128Q119 41 119 33Z" fill="#a6bec0" opacity=".4"/>
+      <path d="M122 0 160 39H131Q122 39 122 30Z" fill="url(#fold)"/>
+      <path d="M20 61H118M20 73H138M20 85H91" stroke="#b6ccc9" stroke-width="5"/>
+      <g transform="translate(-10 15)" filter="url(#paperShadow)">
+        <rect width="70" height="33" rx="6" fill="url(#tag)" stroke="#fd8877"/>
+        <text x="35" y="24" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="21" font-weight="700" letter-spacing="1">PDF</text>
+      </g>
+    </g>
+    <use href="#flap" transform="translate(0 5)" fill="#047c65"/>
+    <use href="#flap" fill="url(#cover)" stroke="url(#edge)" stroke-width="2"/>
+    <use href="#flap" fill="url(#ribs)"/>
+    <path d="M17 82Q22 62 35 63H124Q136 63 144 55L158 41" stroke="#fff" opacity=".5"/>
+    <g transform="translate(100 104) skewX(-10)" stroke="#edfff9" stroke-width="4" opacity=".88">
+      <circle cx="7" cy="8" r="7"/><circle cx="7" cy="37" r="7"/>
+      <path d="m13 13 31 24M13 32 44 8"/><circle cx="25" cy="22.5" r="1" stroke="#1db190"/>
+    </g>
+  </g>
 </svg>
-<h2>拖放 PDF 文件到这里</h2>
-<small>一份文件可选页编辑，多份文件可合并或批量处理</small>
-<button class="main" id="choose"><svg viewBox="0 0 24 24"><path d="M3 19V6q0-2 2-2h5l3 3h7q2 0 2 2v10q0 1-2 1H5q-2 0-2-1M3 10h19"/></svg>选择 PDF 文件</button>
+
+<div class="welcome">
+<h1>本地 PDF 工具箱</h1>
+<p>将 PDF 或图片拖放到这里，开始处理文件。</p>
+<div class="openActions">
+<button id="choose" aria-keyshortcuts="Control+o Meta+o"><svg viewBox="0 0 24 24"><path d="M3 18V6q0-2 2-2h5l3 3h6q2 0 2 2v2M3 18l2-7h17l-2 8a2 2 0 0 1-2 1H5q-2 0-2-2Z"/></svg>打开文件</button>
+<button id="demo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4z" fill="currentColor" stroke="none"/></svg>试用示例</button>
 </div>
-<div class="bar homeActions">
-<button id="imageChoose">图片转 PDF</button><button data-open="toImages">PDF 转图片</button>
-<button data-open="toStamp">添加水印</button><button data-open="splitTab">拆分 PDF</button>
-<button data-open="batchButton">批量处理</button>
-</div>
-<button id="demo">试用 200 页示例文件 →</button>
+</div></div>
+<div class="catalogHead">
+<h2>全部工具</h2>
+<div id="views" role="group" aria-label="工具布局">
+<button aria-label="网格视图" title="网格视图" aria-pressed="true" data-layout="grid"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+<button aria-label="列表视图" title="列表视图" aria-pressed="false" data-layout="list"><svg viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></svg></button>
+</div></div>
+<div id="catalog"></div>
 </section>
 <input id="images" type="file" multiple accept="image/png,image/jpeg,image/webp" hidden>
 <section id="pictures" class="panel" hidden>
@@ -280,7 +587,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <div class="row"><button id="photoSort">按文件名排序</button><div class="bar"><button id="photoOpen">生成后继续编辑</button><button id="photoSave" class="main">下载 PDF</button></div></div>
 </section>
 <section hidden id="edit">
-<div class="row" id="fileHeader"><div><strong id="name"></strong><small id="count"></small></div>
+<div class="row" id="fileHeader"><div class="fileMeta"><span class="fileType">PDF</span><div><strong id="name"></strong><small id="count"></small></div></div>
 <div class="actions"><button id="add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>添加 PDF</button><button id="batchButton">批量处理</button><button id="change">更换文件</button></div></div>
 <div id="issues" role="alert"></div>
 <div id="merge" hidden>
@@ -298,6 +605,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <small id="modeHint" hidden>第一份为正面，第二份为背面。两份页数相同，或正面多一页。</small>
 <div id="modeError" role="alert"></div>
 </div>
+<div class="inspector" role="region" aria-label="页面操作">
 <div id="tasks" role="group" aria-label="单文件操作">
 <button id="extractTab" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="13" height="16" rx="2"/><path d="M8 8h5M8 12h3M9 22h9a2 2 0 0 0 2-2V7"/></svg>提取页面</button>
 <button id="splitTab" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 12 12M8 16 20 4"/></svg>拆分 PDF</button>
@@ -318,20 +626,22 @@ pre{white-space:pre-wrap;font-size:12px}
 <ol id="parts" aria-label="拆分文件清单"></ol>
 </div>
 <form id="form">
-<label for="range">选择页码</label>
+<label for="range">选择页码 <span id="selectedCount"></span></label>
 <input id="range" placeholder="例如 50-80" autocomplete="off" aria-describedby="hint">
 <small id="hint">从第 1 页开始计数，包含首尾页。多段用逗号分隔，如 1, 5-8, 12。</small>
 <button class="main" id="save"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span id="saveLabel">下载 PDF</span></button>
 <div id="editPages" class="bar">
 <button type="button" id="turnLeft"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>左转 90°</button>
 <button type="button" id="turnRight"><svg viewBox="0 0 24 24"><path d="M21 4v6h-6M21 10a9 9 0 1 0-2 8"/></svg>右转 90°</button>
-<button type="button" id="removePages">删除选中页</button>
-<button type="button" id="undoEdit">撤销</button>
-<button type="button" id="toImages">PDF 转图片</button>
-<button type="button" id="toStamp">添加水印</button>
+<button type="button" id="removePages"><svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>删除选中页</button>
+<button type="button" id="undoEdit"><svg viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M3 10h11a6 6 0 0 1 0 12h-2"/></svg>撤销</button>
+<button type="button" id="toImages"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="15" cy="9" r="2"/><path d="m3 17 6-6 10 10"/></svg>PDF 转图片</button>
+<button type="button" id="toStamp"><svg viewBox="0 0 24 24"><path d="M12 2C10 5 5 11 5 15a7 7 0 0 0 14 0C19 11 14 5 12 2Z"/></svg>添加水印</button>
 <button type="button" id="whole" hidden>下载整份 PDF</button>
 </div>
 </form>
+</div>
+<div class="canvasPane" role="region" aria-label="文档预览">
 <div class="row" id="tools">
 <button id="expand" aria-expanded="true" aria-controls="preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>页面预览<span id="previewName"></span></button>
 <form class="row" id="jump"><label for="pageNumber">跳至</label><input id="pageNumber" type="number" min="1" required value="1" aria-label="目标页码">页<button>定位</button></form>
@@ -346,14 +656,24 @@ pre{white-space:pre-wrap;font-size:12px}
 <div id="previewStatus" role="status"></div>
 <div id="grid" role="group" aria-label="页面缩略图"></div>
 </div>
+</div>
 </section>
 <div id="status" role="status"></div>
-<div class="privacy">
-<strong lang="en"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6"/></svg>Your PDFs stay yours.</strong>
-你的 PDF，始终留在你的设备上。
-</div>
 </main>
-<footer>PageCut 1.0<button id="license">开源许可 · MIT</button></footer>
+<footer><div class="footbar"><span><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>文件仅在此设备上处理，不会上传</span>
+<button id="license">开源许可 · MIT</button></div></footer>
+<dialog id="keyHelp" aria-labelledby="keyTitle">
+<div class="row"><h2 id="keyTitle">快捷键与操作</h2><button id="closeKeys">关闭</button></div>
+<dl><dt>工作台打开文件</dt><dd><kbd>Ctrl</kbd> + <kbd>O</kbd></dd>
+<dt>连续选页</dt><dd><kbd>Shift</kbd> + 单击</dd>
+<dt>放大页面</dt><dd>双击缩略图</dd>
+<dt>大图翻页</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd>
+<dt>聚焦手柄后移动页面</dt><dd><kbd>Alt</kbd> + <kbd>←</kbd> / <kbd>→</kbd></dd>
+<dt>移至开头或末尾</dt><dd><kbd>Alt</kbd> + <kbd>Home</kbd> / <kbd>End</kbd></dd>
+<dt>取消拖动或关闭弹窗</dt><dd><kbd>Esc</kbd></dd></dl></dialog>
+<dialog id="leave" aria-labelledby="leaveTitle">
+<h2 id="leaveTitle">返回工作台？</h2><p>当前文件和编辑记录将被清空。请先下载需要保留的结果。</p>
+<form method="dialog" class="bar"><button value="stay">继续编辑</button><button class="main" value="home">返回工作台</button></form></dialog>
 <template id="fileRow">
 <li class="entry">
 <div class="grip" draggable="true" title="拖动排序"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h.1M7 12h.1M7 19h.1M14 5h.1M14 12h.1M14 19h.1"/></svg><span></span></div>
@@ -449,13 +769,15 @@ pre{white-space:pre-wrap;font-size:12px}
 <dialog id="info"><div class="row"><strong>PageCut</strong><button id="close">关闭 ×</button></div>
 <div id="tips"><h2>如何提取页面？</h2>
 <ol><li>选择 PDF，确认文件名和总页数。</li><li>输入 50-80，即可选中第 50 到 80 页，共 31 页。页码按文件中的实际顺序计算，封面算第 1 页。</li><li>点击下载，浏览器会保存新文件，原文件保持不变。</li></ol>
-点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
+使用「奇数页」「偶数页」「反选」「倒序」可快速调整选区。删除、旋转或移动后可撤销，点击「下载整份 PDF」保存全部编辑结果。点击缩略图可选择或取消页面，按住 Shift 点击可连续选择。点击放大镜查看大图，用左右方向键翻页。多段按输入顺序合并，重复页只保留一次。
 <h2>如何调整页面顺序？</h2>
 在单份 PDF 的「提取页面」中拖动缩略图，按橙色插入线放下。触屏请拖右下角的六点手柄。选中多页后可勾选「成组移动已选页」。手柄获得焦点后可按 Alt + 左右方向键前后移动，或按 Alt + Home / End 移至首尾。排序后下载整份 PDF 可保留所有页面，下载选页仅导出勾选内容。
 <h2>如何拆分 PDF？</h2>
 选择一份 PDF 后切换到「拆分 PDF」。从原文件全部页面开始拆分，提取页码独立保留。自定义区间用分号分文件，如 1-3;4,6。可从清单单独下载，也可打包为 ZIP。
 <h2>如何合并 PDF？</h2>
 同时选择多份 PDF，或在选页时点击「添加 PDF」。拖动序号或点击箭头排序，为每份文件选页，预览合并结果后下载。交叉合并适用于分别扫描的正反面。<br>
+<h2>如何转换图片、加水印或批量处理？</h2>
+首页可直接选择图片转 PDF、PDF 转图片、添加水印或批量处理。已打开文档时可在编辑区选择对应操作。批量结果请在关闭窗口前下载。<br><br>
 暂不支持加密文件。书签、交互表单和数字签名可能无法保留。请勿用作敏感信息脱敏工具。</div>
 <pre id="terms">MIT License
 
@@ -2023,6 +2345,68 @@ function createPreview(range, onToggle, order) {
 
 </script>
 <script>
+// The catalogue is built before ui.js wires the existing file and tool handlers.
+// All text and icon paths here are bundled constants, never file names or PDF data.
+const tools = [
+  ['extractTab','提取页面','选取指定页面，另存为 PDF','jade',
+    '<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M7 2h9a2 2 0 0 1 2 2v6M9 14h12m-4-4 4 4-4 4"/>'],
+  ['merge','合并 PDF','合并多份文件，自由排列顺序','blue',
+    '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><path d="M6.5 15v1a2 2 0 0 0 2 2H12m5.5-3v1a2 2 0 0 1-2 2H12m0-3v7"/>'],
+  ['splitTab','拆分 PDF','按页数、范围或书签拆分','orange',
+    '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8 8 13 12M8 16 21 4"/>'],
+  ['organize','整理页面','拖拽排序、旋转或删除页面','iris',
+    '<rect x="3" y="3" width="7" height="8" rx="1.4"/><rect x="14" y="3" width="7" height="8" rx="1.4"/><path d="M3 17h18m-15-3-3 3 3 3m12-6 3 3-3 3"/>'],
+  ['imageChoose','图片转 PDF','多图排版，生成一份 PDF','blue',
+    '<rect x="2.5" y="2.5" width="16" height="16" rx="3"/><path d="m3 15 5-5 4 4 2-2 4 4M22 7v12a3 3 0 0 1-3 3H7"/><circle cx="13.5" cy="7.5" r="1.4"/>'],
+  ['toImages','PDF 转图片','导出高清图片或拼接长图','jade',
+    '<path d="M9 21H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l5 5v2M12 2v6h6"/><rect x="9" y="11" width="13" height="11" rx="2"/><path d="m10 20 4-5 3 4 2-2 3 3"/>'],
+  ['toStamp','添加水印','添加文字或图片，实时预览','iris',
+    '<path d="M12 2C10 5 4.5 11 4.5 15a7.5 7.5 0 0 0 15 0C19.5 11 14 5 12 2ZM8 15a4 4 0 0 0 4 4"/>'],
+  ['batchButton','批量处理','多份文件统一处理，打包下载','orange',
+    '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>']
+]
+
+for (const [action, title, detail, color, icon] of tools) {
+  const button = document.createElement('button')
+  button.className = 'tool ' + color
+  if (action === 'imageChoose') button.id = action
+  else button.dataset.open = action
+  button.innerHTML = '<span class="toolIcon"><svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg></span>' +
+    '<span class="toolLabel"><strong>' + title + '</strong><small>' + detail + '</small></span>' +
+    '<svg class="toolArrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11"/></svg>'
+  document.getElementById('catalog').append(button)
+}
+
+for (const button of document.querySelectorAll('[data-layout]')) {
+  button.onclick = () => {
+    document.getElementById('catalog').classList.toggle('asList', button.dataset.layout === 'list')
+    for (const view of document.querySelectorAll('[data-layout]'))
+      view.setAttribute('aria-pressed', view === button)
+  }
+}
+
+document.getElementById('keys').onclick = () => el('keyHelp').showModal()
+document.getElementById('closeKeys').onclick = () => el('keyHelp').close()
+document.getElementById('home').onclick = () => {
+  if (busy) return
+  if (!el('start').hidden) return el('choose').focus()
+  el('leave').returnValue = 'stay'
+  el('leave').showModal()
+}
+document.getElementById('leave').onclose = () => {
+  if (el('leave').returnValue !== 'home' || busy) return
+  el(el('pictures').hidden ? 'change' : 'leavePhotos').click()
+  el('choose').focus()
+}
+document.addEventListener('keydown', event => {
+  if (event.key.toLowerCase() !== 'o' || !(event.ctrlKey || event.metaKey)) return
+  if (busy || el('start').hidden || document.querySelector('dialog[open]')) return
+  event.preventDefault()
+  choosePDF()
+})
+
+</script>
+<script>
 const el = id => document.getElementById(id)
 const entries = []
 let preview, active, dragging, busy = false
@@ -2067,6 +2451,7 @@ function updateSummary() {
   statusMessage()
   if (!merging()) {
     const { indices, error } = entries[0]
+    el('selectedCount').textContent = '已选 ' + indices.length + ' / ' + entries[0].total
     if (error) statusMessage(error, true)
     el('save').disabled = !indices.length
     for (const id of ['turnLeft','turnRight','removePages']) el(id).disabled = !indices.length
@@ -2152,7 +2537,7 @@ function renderEntries(focus = active, navigation) {
   el('title').textContent = multi ? '合并 PDF' : '提取 PDF 页面'
   el('merge').hidden = !multi
   el('form').hidden = multi
-  el('form').after(el('status'))
+  el(multi ? 'merge' : 'form').after(el('status'))
   el('name').textContent = multi ? entries.length + ' 份 PDF' : entries[0].name
   el('change').textContent = multi ? '重新选择' : '更换文件'
   el('files').replaceChildren()
@@ -2232,10 +2617,27 @@ function makeEntry(file, source) {
 
 async function example() {
   const doc = await PDFLib.PDFDocument.create()
+  const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica)
+  const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
+  const ink = PDFLib.rgb(.09,.19,.22)
+  const pale = PDFLib.rgb(.9,.93,.94)
+  const colors = [[.05,.46,.39],[.2,.38,.67],[.63,.32,.22],[.31,.29,.52]]
   for (let i = 1; i <= 200; i++) {
     const page = doc.addPage()
-    page.drawText('PageCut   /   SAMPLE DOCUMENT', {x:54,y:760,size:14})
-    page.drawText('Page ' + i, {x:54,y:421,size:60,color:PDFLib.rgb(.06,.42,.35)})
+    const section = Math.floor((i-1)/10)
+    const accent = PDFLib.rgb(...colors[section % colors.length])
+    const rect = (x,y,width,height,color) => page.drawRectangle({x,y,width,height,color})
+    page.drawText('PageCut', {x:48,y:772,size:22,font:bold,color:ink})
+    page.drawText('SAMPLE DOCUMENT', {x:426,y:774,size:12,font,color:accent})
+    rect(48,735,499,2,pale)
+    rect(48,654,48,7,accent)
+    page.drawText('Page ' + i, {x:46,y:546,size:82,font:bold,color:ink})
+    page.drawText('Section ' + String(section+1).padStart(2,'0') + '    /    20', {x:50,y:497,size:18,font,color:accent})
+    // A ten-page position indicator makes adjacent thumbnails easy to identify.
+    for (let j = 0; j < 10; j++) rect(49+j*50,210,42,40+j*21,j <= (i-1)%10 ? accent : pale)
+    rect(48,91,499,2,pale)
+    page.drawText('Your PDFs stay yours.', {x:48,y:55,size:13,font,color:ink})
+    page.drawText(String(i).padStart(3,'0') + ' / 200', {x:490,y:55,size:13,font,color:accent})
   }
   return doc
 }
@@ -2278,23 +2680,40 @@ let requestedTool
 function choosePDF(tool) {
   if (busy) return
   requestedTool = tool
-  el('file').multiple = !tool || tool === 'batchButton'
+  el('file').multiple = !tool || tool === 'batchButton' || tool === 'merge'
+  el('file').accept = !tool && !entries.length ? '.pdf,application/pdf,image/png,image/jpeg,image/webp' : '.pdf,application/pdf'
   el('file').click()
 }
 el('drop').onclick = el('add').onclick = () => choosePDF()
 for (const button of document.querySelectorAll('[data-open]'))
   button.onclick = () => choosePDF(button.dataset.open)
 el('file').oncancel = () => { requestedTool = null; el('file').multiple = true }
+function openWorkspaceFiles(files) {
+  if (!files.some(f => f.type.startsWith('image/'))) return addFiles(files)
+  if (files.every(f => f.type.startsWith('image/'))) return pictures.add(files)
+  statusMessage('请分别打开 PDF 和图片。图片可先转为 PDF 再合并。', true)
+}
 el('file').onchange = async event => {
   const files = Array.from(event.target.files)
   const tool = requestedTool
   requestedTool = null
   event.target.value = ''
   event.target.multiple = true
+  if (!tool && !entries.length) return openWorkspaceFiles(files)
   await addFiles(files)
-  if (entries.length && tool) el(tool).click()
+  if (!entries.length || !tool) return
+  if (tool === 'merge') {
+    if (!merging()) statusMessage('已打开一份 PDF，点击「添加 PDF」继续合并。')
+  } else if (tool === 'organize') {
+    expandPreview(true)
+    statusMessage('拖动缩略图排序，或选中要旋转、删除的页面。')
+    el('expand').focus()
+  } else el(tool).click()
 }
-el('demo').onclick = () => addFiles([null])
+el('demo').onclick = event => {
+  event.stopPropagation()
+  addFiles([null])
+}
 el('change').onclick = () => {
   el('groupMove').checked = false
   splitUI.reset()
@@ -2327,8 +2746,7 @@ for (const zone of [el('drop'), el('edit')]) {
     event.preventDefault()
     zone.classList.remove('over')
     const files = Array.from(event.dataTransfer.files)
-    if (zone === el('drop') && files.length && files.every(f => f.type.startsWith('image/')))
-      pictures.add(files)
+    if (zone === el('drop')) openWorkspaceFiles(files)
     else addFiles(files)
   }
 }

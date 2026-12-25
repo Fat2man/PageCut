@@ -2,249 +2,175 @@
   <img src="src/logo.svg" width="88" height="88" alt="">
 </p>
 <h1 align="center">PageCut</h1>
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md" lang="zh-CN">简体中文</a></p>
+<p align="center"><strong>Your PDFs stay yours.</strong></p>
 <p align="center">
-  <strong>Your PDFs stay yours.</strong><br>
-  你的 PDF，始终留在你的设备上。
-</p>
-<p align="center">
-  <a href="https://fat2man.github.io/PageCut/"><strong>在线体验</strong></a>
-  · <a href="https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html"><strong>下载离线版</strong></a>
-  · <a href="https://github.com/Fat2man/PageCut/releases">版本记录</a>
-  · <a href="#使用">使用说明</a>
-  · <a href="https://github.com/Fat2man/PageCut/issues">反馈问题</a>
-  · <a href="LICENSE">MIT 许可</a>
+  <a href="https://fat2man.github.io/PageCut/"><strong>Open PageCut</strong></a>
+  · <a href="https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html"><strong>Download the offline app</strong></a>
+  · <a href="https://github.com/Fat2man/PageCut/releases">Releases</a>
+  · <a href="#getting-started">Guide</a>
+  · <a href="https://github.com/Fat2man/PageCut/issues">Report an issue</a>
+  · <a href="LICENSE">MIT license</a>
 </p>
 
-PageCut 是一款免费开源的中文 PDF 工具箱。可以整理页面、拆分与合并文档、转换图片、添加水印，也可以一次处理多份文件。**无需安装或注册，文件在浏览器本地处理，不会上传。** 下载一个 HTML 文件即可离线使用。
+PageCut is a free, open-source PDF toolbox that runs in your browser. Reorder a scanned contract, split a book into chapters, or extract the last page of every document in a folder. **Your files stay on your device.** No installation, account, or upload is required. The offline app fits in a single HTML file.
 
-## 功能一览
+## Getting started
 
-| 想做什么 | 如何开始 | 下载结果 |
+Use a recent desktop version of Chrome or Edge. The app interface is currently in Simplified Chinese. This guide includes the labels you will see on screen.
+
+- **Online** — [Open PageCut](https://fat2man.github.io/PageCut/). Once the page loads, you can disconnect from the internet.
+- **Offline** — [Save PageCut.html from the main branch](https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html) and open it in your browser. If you see the HTML source, save the file with its `.html` extension. You can also download the [latest release](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html).
+- **Try it first** — Open the built-in 200-page sample. The default selection, `50-80`, produces a 31-page PDF. The first page reads “Page 50” and the last reads “Page 80”.
+
+From the workspace, click **打开文件** or press Ctrl + O (⌘ + O on Mac). You can also choose a tool first. Switch between grid and list views using the buttons above the tools. On desktop, page previews stay on the left while selection and export controls sit on the right. Click **工作台** to return home. Download any work you want to keep before confirming.
+
+## What you can do
+
+| Task | How to start | Output |
 | --- | --- | --- |
-| [提取页面](#提取页面) | 打开一份 PDF，输入页码或点选缩略图 | 一份包含所选页面的 PDF |
-| [预览页面](#缩略图与放大预览) | 双击缩略图，使用方向键翻页 | 放大核对页面，可直接选页 |
-| [快捷选页](#快捷选页) | 选择奇数页、偶数页、反选或倒序 | 按当前选页顺序导出 |
-| [拖拽排序](#拖拽排序) | 拖动单页或一组页面，或点击手柄指定位置 | 下载重新排序的整份文档或仅导出选页 |
-| [删除与旋转](#删除与旋转页面) | 选择待处理页面，删除或左右旋转 | 可撤销，支持下载整份编辑结果 |
-| [拆分 PDF](#拆分-pdf) | 打开一份 PDF，点击「拆分 PDF」，选择拆分方式 | 单独下载各份 PDF，或打包为 ZIP |
-| [合并 PDF](#合并-pdf) | 一次选择多份 PDF，分别选页并调整顺序 | 一份按指定顺序合并的 PDF |
-| [图片转 PDF](#图片转-pdf) | 拖入多张图片，调整顺序、纸张和每页张数 | 一份 PDF，可继续编辑 |
-| [PDF 转图片](#pdf-转图片) | 指定页码、图片格式和分辨率 | 单张图片、多张图片 ZIP 或纵向长图 |
-| [添加水印](#添加水印) | 在指定页放置文字或图片，实时预览效果 | 保留所有页面的水印 PDF |
-| [批量处理](#批量处理) | 选择多份文件并设置统一任务，可单独重试失败项 | 成功结果 ZIP、JSON 处理报告 |
+| [Extract pages](#extract-and-preview) | Open a PDF and select pages | One PDF in the selected order |
+| [Preview](#extract-and-preview) | Double-click a thumbnail | A larger view with keyboard navigation |
+| [Select quickly](#page-ranges-and-shortcuts) | Select odd or even pages, invert, or reverse | An updated page range |
+| [Reorder](#reorder-pages) | Drag one page or a group | A reordered document or selection |
+| [Rotate or delete](#rotate-or-delete-pages) | Select pages in the thumbnail grid | An edited copy with undo support |
+| [Split](#split-a-pdf) | Choose one of six split methods | Individual PDFs or a ZIP |
+| [Merge](#merge-pdfs) | Open multiple PDFs and arrange the files | One combined PDF |
+| [Images to PDF](#images-to-pdf) | Drop JPG, PNG, or WebP files | One PDF with a custom layout |
+| [PDF to images](#pdf-to-images) | Choose a range, format, and resolution | One image, a ZIP, or a vertical strip |
+| [Watermark](#watermarks) | Preview text or an image on selected pages | A full PDF with the watermark applied |
+| [Batch processing](#batch-processing) | Apply one task to several PDFs | A ZIP of successful outputs and a separate JSON report |
 
-## 界面预览
+## Screenshots
 
-点击截图可查看大图。
+Select a screenshot to enlarge it.
 
-| 首页与工具入口 | 缩略图、快捷选页与页面编辑 |
+| Workspace | Page selection and editing |
 | :---: | :---: |
-| [![首页，支持拖放、选择文件或试用示例](docs/preview.png)](docs/preview.png) | [![选页界面，从 200 页中提取第 50 至 80 页，共 31 页](docs/selection.png)](docs/selection.png) |
-| **拆分清单与原页定位** | **多文件合并与排序** |
-| [![拆分清单](docs/split.png)](docs/split.png) | [![合并文件](docs/merge.png)](docs/merge.png) |
-| **图片排版与 PDF 生成** | **PDF 转图片与长图导出** |
-| [![图片转 PDF](docs/pictures.png)](docs/pictures.png) | [![PDF 转图片](docs/export.png)](docs/export.png) |
-| **水印实时预览** | **批量提取与结果下载** |
-| [![文字水印](docs/watermark.png)](docs/watermark.png) | [![批量处理](docs/batch.png)](docs/batch.png) |
+| [![Workspace](docs/preview.png)](docs/preview.png) | [![Page selection](docs/selection.png)](docs/selection.png) |
+| **Split by range** | **Merge and reorder files** |
+| [![Split](docs/split.png)](docs/split.png) | [![Merge](docs/merge.png)](docs/merge.png) |
+| **Images to PDF** | **PDF to images** |
+| [![Image layout](docs/pictures.png)](docs/pictures.png) | [![Image export](docs/export.png)](docs/export.png) |
+| **Watermark preview** | **Batch jobs** |
+| [![Watermark](docs/watermark.png)](docs/watermark.png) | [![Batch jobs](docs/batch.png)](docs/batch.png) |
 
-## 使用
+### Extract and preview
 
-使用桌面版 Chrome、Edge 或 Firefox，任选一种方式打开 PageCut。
+1. Drop a PDF into the workspace or open the file picker. The first physical page counts as page 1, even if the printed page numbers start later.
+2. Type a range or click thumbnails. Shift-click adds a span. Double-click or use the magnifier to inspect a page. Use the arrow keys to turn pages and Esc to close the viewer.
+3. Check the page count on the download button. The original file remains unchanged.
 
-- **在线使用** · [打开 PageCut](https://fat2man.github.io/PageCut/)，联网加载页面后即可断网处理文件。
-- **离线使用** · [下载主分支的 PageCut.html](https://github.com/Fat2man/PageCut/raw/refs/heads/main/dist/PageCut.html)，保存后双击打开，无需联网。如果浏览器显示 HTML 源码，请另存为 `PageCut.html`。也可从 [Releases 下载最新正式版](https://github.com/Fat2man/PageCut/releases/latest/download/PageCut.html)。
+Jumping to a page does not change the selection. If the preview cannot load, you can still use the range field. Correct or clear invalid input before selecting thumbnails.
 
-### 提取页面
+### Page ranges and shortcuts
 
-1. 拖入一个 PDF 或点击「选择 PDF 文件」。也可以先试用内置的 200 页示例。
-2. 输入页码或点击缩略图。封面是第 1 页，按文件实际位置计数，可能与印刷页码不同。
-3. 确认按钮上的页数并下载。浏览器会将选中的页面保存为一份新 PDF，原文件保持不变。
+Ranges include both endpoints. Use `-`, `–`, `—`, or `至` between page numbers. Separate ranges with English or Chinese commas. The first occurrence of a repeated page determines its position.
 
-### 缩略图与放大预览
-
-- 单击缩略图选择或取消该页，按住 Shift 点击另一页可追加整段。已选页面保留原顺序，新选页面追加到末尾。页码框与选中状态同步更新。
-- 在「跳至」中输入页码并点击「定位」可滚动到对应页面，不改变选择。点击「页面预览」可收起或展开网格。
-- 双击缩略图或点击右上角的放大镜查看大图。可用左右方向键翻页，在大图中选择或取消当前页，按 Esc 关闭。
-- 页码输入无效时先修正或清空，再继续点选。浏览器不支持预览或文件无法渲染时，仍可使用页码框导出。
-
-### 拆分 PDF
-
-选择一份文件或打开示例，点击「拆分 PDF」。拆分以当前文档的全部页面为准，切回「提取页面」时保留原有选页。
-
-**试用示例**　打开内置的 200 页示例，选择「自定义区间」，输入 `1-5;6-24;25-88;89-200`，将文件名前缀改为 `年度报告`。点击「打包下载 ZIP」后，解压 `年度报告_拆分.zip` 即可得到 4 份 PDF，分别包含 5、19、64 和 112 页。
-
-| 方式 | 示例 |
+| Input | Pages exported |
 | --- | --- |
-| 逐页拆分 | 每页生成一份 PDF |
-| 固定页数 | 10 页每 4 页一份，得到 4、4、2 页 |
-| 平均拆分 | 10 页拆成 3 份，得到 4、3、3 页 |
-| 自定义区间 | `1-5;6-12;1,13-20` 生成 3 份，第三份含第 1 页和第 13 至 20 页 |
-| 指定切分位置 | 输入 `3,6` 或点击缩略图，在第 3、6 页后切分，再次点击可取消 |
-| 按一级书签 | 按可定位的一级书签起始页分章。首个书签之前的页面单独保留 |
+| `7` | Page 7 only |
+| `50-80` | Pages 50 through 80, or 31 pages |
+| `5至8` | Pages 5 through 8 |
+| `9, 2-4，3` | 9, 2, 3, 4 |
 
-自定义区间支持中英文分号分文件、逗号拼页。每份按输入顺序去重，同一页可出现在不同文件中。未列出的页面不导出。
+Empty or invalid ranges disable extraction. For descending order, enter an ascending range and select **倒序**. With no selection, this reverses the entire document. **奇数页** selects odd pages, **偶数页** selects even pages, **反选** selects the remaining pages in document order, **全选** selects all, and **清空** clears the selection. In merge mode these commands affect only the file being previewed.
 
-在清单中点击文件名可定位原页。支持自定义文件名前缀、附加页码或书签名。点击每行「下载」保存单份 PDF，或点击「打包下载 ZIP」一次保存全部文件。打包期间可取消，设置会保留。大量扫描页会占用较多浏览器内存，可分批或逐份下载。
+### Reorder pages
 
-### 合并 PDF
+Drag a thumbnail in a single PDF. The orange line indicates the insertion point. Drag near the top or bottom of the grid to scroll. Press Esc or release outside the grid to cancel. On a touchscreen, drag the six-dot handle in the lower-right corner.
 
-1. 同时拖入或选择多份 PDF，也可以在提取页面时点击「添加 PDF」。已有页码会保留，原来未填写页码的文件默认选中全部页面。
-2. 拖动左侧序号或点击上下箭头调整顺序。「按文件名排序」会将第 2 份排在第 10 份之前。同名文件可独立选页。
-3. 为每份文件输入页码，或点击「预览选页」在下方点选缩略图。每份文件至少保留一页。移除文件后若只剩一份，会回到单文件提取并保留页码。
-4. 选择合并方式，核对总页数。可点击「预览合并结果」查看最终页序，再点击「合并下载」保存为 `PageCut-合并.pdf`。调整文件、页码或合并方式后可重新预览。
+- To move a group, select two or more pages, leave at least one page unselected, and enable **成组移动已选页**. The selected pages move together in document order.
+- Click the handle to enter the new starting position. With the handle focused, use Alt + Left or Right to move by one position, or Alt + Home or End to move to the beginning or end.
+- Moved pages retain an original-page label. The selection follows the content in the new order. Choose **下载整份 PDF** for the full document or the page-count download button for the selection.
 
-| 合并方式 | 两份文件分别选中 A1、A2 和 B1、B2 时的结果 |
-| --- | --- |
-| 按文件顺序 | A1、A2、B1、B2 |
-| 文件间插入空白页 | A1、A2、空白页、B1、B2。空白页沿用上一页的尺寸和旋转角度 |
-| 正反面交叉 | A1、B1、A2、B2 |
-| 正反面交叉（背面倒序） | A1、B2、A2、B1 |
-
-交叉合并适合单面扫描仪分两次扫描的文档。第一份放正面，第二份放背面。两份所选页数应相同，也允许正面多一页作为末页。若有文件读取失败，界面会列出未添加的文件，请核对文件列表后再下载。
-
-### 拖拽排序
-
-打开一份至少两页的 PDF，在「提取页面」下直接拖动缩略图。**橙色竖线**表示放下后的插入位置。靠近网格上下边缘可自动滚动，按 Esc 或拖出网格松开可取消。触屏上请拖动页面右下角的六点手柄，滑动页面其余区域仍可滚动。
-
-- **移动多页**　选中至少两页并留出未选页，勾选「成组移动已选页」，再拖动其中一页。所选页按当前文档顺序一起移动。拖动未选页只移动该页。
-- **跨页移动**　点击六点手柄，输入移动后的起始页码。手柄获得焦点后，也可以用 Alt + ← / → 前后移动，Alt + Home / End 移至首尾。
-- **核对与下载**　缩略图下方显示新页码，位置变化的页面同时显示原页码。选中内容随页面移动，页码框按新文档顺序更新。点击「下载整份 PDF」保存全部页面，或点击「下载 PDF（选中页数）」只保存所选内容。「撤销」可逐步恢复排序、旋转、删除和对应选区。
-
-例如在 200 页示例中选中 `50,52`，勾选成组移动，拖到第 53 页后。原第 50、52 页会成为新第 52、53 页。
-
-| 拖动中，橙线指示落点 | 放下后，核对原页码与新页码 |
+| Dragging pages 50 and 52 after page 53 | The same pages now occupy positions 52 and 53 |
 | :---: | :---: |
-| [![成组拖动](docs/order-drag.png)](docs/order-drag.png) | [![排序结果](docs/order-result.png)](docs/order-result.png) |
+| [![Drag a group](docs/order-drag.png)](docs/order-drag.png) | [![Result](docs/order-result.png)](docs/order-result.png) |
 
-### 删除与旋转页面
+### Rotate or delete pages
 
-打开一份 PDF，输入页码或点选缩略图，点击「左转 90°」「右转 90°」或「删除选中页」。至少保留一页。删除后重新编号，支持逐步撤销。用「下载整份 PDF」保存全部编辑结果，原文件保持不变。编辑会重新生成页面，原书签等文档信息可能丢失。
+Select pages, then rotate left or right in 90° increments or choose **删除选中页** to remove them. At least one page must remain. **撤销** restores the previous order, orientation, and selection one step at a time. Download the full edited PDF before closing the workspace.
 
-### 快捷选页
+### Split a PDF
 
-预览上方可全选、选择奇数页或偶数页、反选、倒序或清空。奇偶按文件位置从第 1 页起计。反选按原页序列出剩余页。倒序反转当前选页顺序，未选择时倒序全选。合并时仅影响正在预览的文件。
+Open **拆分 PDF**. Splitting uses the current document independently of the extraction selection.
 
-例如在 5 页文档中点击「奇数页」，得到 `1, 3, 5`。再点击「反选」得到 `2, 4`，点击「倒序」后导出顺序为第 4 页、第 2 页。
-
-### 图片转 PDF
-
-1. 点击首页「图片转 PDF」或直接拖入 PNG、JPG、WebP 图片。拖动图片调整顺序，也可以点击「前移」「后移」或按文件名排序。
-2. A4、A3 支持自动方向、横向或纵向，每页可放 1、2、4、6 或 9 张图。可统一设置四周边距，选择完整显示或填满裁剪。原图尺寸模式按每像素 1 磅单张排版。
-3. 点击「下载 PDF」直接保存，或选择「生成后继续编辑」，再进行选页、旋转、拆分或添加水印。
-
-### PDF 转图片
-
-从首页或单份文档的「提取页面」进入「PDF 转图片」。可独立指定页码，选择 PNG、JPG、WebP 和 72、144、200 或 300 DPI。JPG 与 WebP 可调整质量。
-
-- **每页一张**　多张时自动打包为 ZIP。单页 PNG 可在浏览器允许时复制到剪贴板。
-- **纵向拼接长图**　按输入顺序拼接，不同宽度的页面居中显示。尺寸超限时请降低分辨率或分段导出。
-
-### 添加水印
-
-打开单份 PDF，点击「添加水印」。输入文字或选用图片，设置平铺、居中或右下角位置，调整大小、不透明度和角度。预览显示应用范围的第一页，导出时保留整份 PDF，仅给指定页加水印。「保存文字模板」会在本浏览器保存文字和样式，可读取或删除。水印不能用于敏感信息脱敏。
-
-### 批量处理
-
-在首页点击「批量处理」选择 PDF，或从文件列表打开。同名文件会按列表顺序添加序号，避免相互覆盖。
-
-| 任务 | 输出方式 |
+| Method | Example |
 | --- | --- |
-| 提取页面 | 每份文件分别导出所选页面，例如一次提取每份合同的最后一页 |
-| 固定页数拆分 | 每份 PDF 单独按指定页数分组，末份保留剩余页 |
-| 添加文字水印 | 在指定页面平铺文字，保留其余页面，使用 20% 不透明度和 −30° 角度 |
-| 转图片 | 将所选页按 144 DPI 分别导出为 PNG、JPG 或 WebP |
-| 无损压缩尝试 | 压缩 PDF 对象流，保留图片分辨率。若未缩小，沿用输入文件 |
-| 批量重命名 | 统一前缀或保留原名，附加三位序号 |
+| One file per page | Ten pages produce ten PDFs |
+| Fixed page count | Groups of four produce 4, 4, and 2 pages from ten |
+| Equal parts | Three parts from ten pages contain 4, 3, and 3 pages |
+| Custom ranges | `1-5;6-12;1,13-20` creates three files and reuses the cover |
+| Cut points | Enter `3,6` or click thumbnails to split after pages 3 and 6 |
+| Top-level bookmarks | Start a file at each distinct chapter page and keep any preliminary pages separately |
 
-提取、转图片和水印可选择每份文件的首页、末页、奇偶页、全部页、已有选页或统一页码。**统一页码超出某份文件的范围时**，该份会标为失败。调整页码后点击「重试失败项」，之前的成功结果会保留。
+Use semicolons to separate files and commas to combine pages within a file. Custom ranges omit unspecified pages. Click a file name to locate its pages. Set a prefix and optionally append page numbers or chapter titles. Download one part or choose **打包下载 ZIP**. Cancelling a ZIP keeps your settings.
 
-处理时可停止。点击「下载 ZIP」保存成功结果，点击「结果报告」另存包含文件名、任务、处理状态和输出文件名的 JSON。关闭窗口或切换任务前请先下载。
+Try `1-5;6-24;25-88;89-200` with the sample. The four files contain 5, 19, 64, and 112 pages.
 
-## 页码规则
+### Merge PDFs
 
-区间包含首尾页，可用 `-`、`–`、`—` 或「至」连接。多段用中文或英文逗号分隔，按输入顺序合并，重复页面只保留第一次出现的位置。
+Open multiple files or use **添加 PDF**. Drag the numbered handles, press the up and down buttons, or sort by file name. Choose pages for each file independently. Removing all but one file returns to extraction mode.
 
-| 输入 | 输出 |
+| Mode | Result for A1, A2 and B1, B2 |
 | --- | --- |
-| `50-80` | 第 50 至 80 页，共 31 页 |
-| `7` | 仅第 7 页 |
-| `5至8` | 第 5 至 8 页，共 4 页 |
-| `9, 2-4，3` | 按顺序输出 9、2、3、4，共 4 页 |
+| Sequential | A1, A2, B1, B2 |
+| Blank separators | A1, A2, blank, B1, B2 |
+| Interleaved | A1, B1, A2, B2 |
+| Interleaved with reversed backs | A1, B2, A2, B1 |
 
-页码为空或输入无效时，下载按钮会停用。若提示页码越界，请核对文件总页数。若输入了 `80-50` 这样的倒序区间，请改为 `50-80`。
+For two-sided scans, put fronts first and backs second. The fronts can have one extra page. Blank separators inherit the preceding page’s size and orientation. Preview the result and check for skipped files before downloading.
 
-## 注意事项
+### Images to PDF
 
-- 不支持加密文件。大型扫描件、长图和批量任务需要较多内存，建议分批处理。
-- 文件留在当前浏览器中，刷新或关闭页面会清除本次工作。主动保存的水印模板会保留在本地，使用共享设备时可点击「删除模板」清除。
-- 复制原始页面，不重新栅格化。书签、表单、跨页链接和数字签名可能失效。页面引用可能携带其他对象，请勿用于机密内容脱敏。
-- 组织管理的浏览器可能禁止本地 HTML 或下载，请使用允许此操作的设备。
+Open **图片转 PDF**, add JPG, PNG, or WebP files, and drag to reorder. A4 and A3 support portrait, landscape, or automatic orientation, uniform margins, and 1, 2, 4, 6, or 9 images per sheet. Fit keeps each image visible. Fill crops it to the cell. Original-size mode places one image per sheet at one PDF point per pixel. Download immediately or continue editing the generated PDF.
 
-## 目录结构
+### PDF to images
 
-```
-PageCut/
-├── docs/                    # 首页与各功能的界面截图
-├── dist/
-│   └── PageCut.html         # 可独立使用的单文件成品
-├── src/                     # 项目源代码
-│   ├── core.js              # PDF 核心处理逻辑
-│   ├── preview.js           # 离线资源加载、缩略图和大图预览
-│   ├── page-order.js        # 页面拖拽、边缘滚动与精确移动
-│   ├── split.js             # 拆分计划、书签解析与命名
-│   ├── split-ui.js          # 拆分清单、单份下载与 ZIP 打包
-│   ├── pictures.js          # 图片排序、排版与 PDF 生成
-│   ├── raster.js            # PDF 转图片与长图拼接
-│   ├── watermark.js         # 水印图层、预览、模板及导出
-│   ├── batch.js             # 批量处理、失败重试与结果报告
-│   ├── ui.js                # 工作区、页面编辑、合并与下载
-│   ├── logo.svg             # README 和应用共用的标志
-│   └── index.template.html  # 页面模板
-├── scripts/                 # 构建脚本
-│   └── build.js
-└── tests/                   # 自动化测试
-    ├── test.js              # 页码、提取、拆分和合并测试
-    ├── browser.js           # 预览、提取、拆分和合并的离线测试
-    └── tools.js             # 页面编辑、图片互转、水印和批量测试
-```
+Choose **PDF 转图片**, then set pages, PNG, JPG, or WebP format, and 72, 144, 200, or 300 DPI. JPG and WebP support quality settings. Export separate images as a ZIP or stitch pages vertically. Copying a single PNG requires clipboard permission. Reduce the resolution or export in smaller groups if the image is too large.
 
-## 开发
+### Watermarks
 
-项目使用原生 HTML、CSS 和 JavaScript，pdf-lib 负责生成 PDF，PDF.js 负责预览和书签解析，fflate 负责本地 ZIP 打包。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
+Open **添加水印** to preview a text or image watermark on the first target page. Choose tiling, center, or bottom-right placement and adjust size, angle, and opacity. The output retains every page and marks only those specified. Saving a text template stores its content and style in this browser. **删除模板** removes it.
 
-首次开发或 `package-lock.json` 变化后，按锁文件安装依赖。首次安装通常需要联网。
+### Batch processing
+
+Open **批量处理** to extract pages, split at fixed intervals, apply tiled text watermarks, render images at 144 DPI, attempt lossless object-stream compression, or rename files. Compression keeps the input when it cannot reduce the size.
+
+For extraction, image export, and watermarks, select the first, last, odd, even, all, previously selected, or specified pages of each file. If a range is invalid for some documents, correct it and retry failed items. Successful outputs remain available. Download the ZIP and optional JSON report before closing the dialog or switching tasks.
+
+## Limitations
+
+- Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
+- Edits may invalidate bookmarks, forms, internal links, or digital signatures. Removing pages or applying watermarks does **not** securely redact content.
+- Reloading the page clears the working session. Explicitly saved watermark templates persist in browser storage. Managed browsers may restrict local HTML, downloads, or the clipboard.
+
+## Development
+
+Use Node.js 22.13 or newer. PageCut uses vanilla HTML, CSS, and JavaScript, with pdf-lib for PDF generation, PDF.js for rendering, and fflate for ZIP archives.
 
 ```sh
 npm ci --ignore-scripts
-```
-
-修改 `src/` 下的源码后，运行测试并重新构建。
-
-```sh
 npm test
 npm run build
 npm run test:browser
 ```
 
-- `npm test` 运行 [tests/test.js](tests/test.js)，验证页码规则、拆分与命名、200 页文档提取、顺序合并、空白页和正反面交叉合并。测试不会更新 HTML，也不覆盖浏览器交互。
-- `npm run build` 运行 [scripts/build.js](scripts/build.js)，将 Logo、pdf-lib、PDF.js、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
-- `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML。测试覆盖预览、提取、拆分、合并、删除与旋转、快捷选页、图片互转、水印和批量处理，并重新读取实际下载的 PDF、图片与 ZIP。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
+The browser tests use a locally installed Chrome. Set `PAGECUT_BROWSER=msedge` to run them in Edge. They open the built HTML offline and inspect the downloaded PDFs, images, and ZIP files. For a manual smoke test, extract pages 50–80 from the sample, split the full sample into four parts using the ranges above, then merge the four parts and check the resulting 200 pages.
 
-预览资源、标准字体、字符映射和图像解码器按文件压缩嵌入，运行时按需解压。构建会将 PDF.js Worker 适配为经典 Worker，以支持直接打开本地 HTML。升级 PDF.js 后需重新验证断网预览与 Worker 释放。缩略图最多并发渲染两页，离开可视区域和预加载范围后释放画布。
+| Path | Purpose |
+| --- | --- |
+| [src/](src/) | Page operations, previews, conversion, watermarks, batch jobs, and the app interface |
+| [src/workspace.js](src/workspace.js) and [src/workspace.css](src/workspace.css) | Tool catalogue, navigation, keyboard shortcuts, and responsive layout |
+| [src/folder.svg](src/folder.svg) | Local workspace artwork, bundled into the offline build |
+| [scripts/build.js](scripts/build.js) | Embeds the application, offline resources, and license notices |
+| [dist/PageCut.html](dist/PageCut.html) | Standalone build. Edit the source files and rebuild to update it |
+| [tests/](tests/) | Unit and offline browser tests |
+| [docs/](docs/) | Screenshots |
 
-### 在线部署
+## Deployment and license
 
-将更新后的 `dist/PageCut.html` 或 [部署工作流](.github/workflows/pages.yml) 推送到 `main` 后，GitHub Actions 会把成品作为站点的 `index.html` 发布到 GitHub Pages。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。页首的离线下载链接指向主分支成品，正式版附件随 GitHub Release 单独更新。
+The [Pages workflow](.github/workflows/pages.yml) publishes the built HTML on changes to the artifact or workflow on `main`. The download link at the top tracks the main branch. Release attachments are updated separately.
 
-### 手动验收
-
-1. 断网打开构建后的 `dist/PageCut.html`，点击「试用 200 页示例文件」，确认默认输入为 `50-80`，下载按钮显示 31 页。
-2. 下载并打开生成的 PDF，确认共 31 页，首页显示 `Page 50`，末页显示 `Page 80`。
-3. 输入 `80-50`，确认出现错误提示且无法下载。改为 `9, 2-4，3`，确认提示消失，下载结果依次为第 9、2、3、4 页。
-4. 点击「更换文件」，选择另一份未加密 PDF，确认文件名和总页数已更新，页码框为空，输入有效页码后可下载。
-5. 按[拆分示例](#拆分-pdf)下载 ZIP，确认解压后的第二份从第 6 页开始，第 24 页结束。
-6. 将这 4 份文件重新拖入 PageCut，点击「按文件名排序」，再点击「合并下载」。确认输出共 200 页，第 5、6 页衔接正确。
-
-## 许可
-
-PageCut 采用 [MIT 许可](LICENSE)。在页面底部点击「开源许可 · MIT」可查看项目和依赖的许可全文。
+PageCut is distributed under the [MIT license](LICENSE). Bundled dependency notices are available from the license button in the app.

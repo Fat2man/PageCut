@@ -42,6 +42,7 @@ function updateSummary() {
   statusMessage()
   if (!merging()) {
     const { indices, error } = entries[0]
+    el('selectedCount').textContent = '已选 ' + indices.length + ' / ' + entries[0].total
     if (error) statusMessage(error, true)
     el('save').disabled = !indices.length
     for (const id of ['turnLeft','turnRight','removePages']) el(id).disabled = !indices.length
@@ -127,7 +128,7 @@ function renderEntries(focus = active, navigation) {
   el('title').textContent = multi ? '合并 PDF' : '提取 PDF 页面'
   el('merge').hidden = !multi
   el('form').hidden = multi
-  el('form').after(el('status'))
+  el(multi ? 'merge' : 'form').after(el('status'))
   el('name').textContent = multi ? entries.length + ' 份 PDF' : entries[0].name
   el('change').textContent = multi ? '重新选择' : '更换文件'
   el('files').replaceChildren()
@@ -207,10 +208,27 @@ function makeEntry(file, source) {
 
 async function example() {
   const doc = await PDFLib.PDFDocument.create()
+  const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica)
+  const bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold)
+  const ink = PDFLib.rgb(.09,.19,.22)
+  const pale = PDFLib.rgb(.9,.93,.94)
+  const colors = [[.05,.46,.39],[.2,.38,.67],[.63,.32,.22],[.31,.29,.52]]
   for (let i = 1; i <= 200; i++) {
     const page = doc.addPage()
-    page.drawText('PageCut   /   SAMPLE DOCUMENT', {x:54,y:760,size:14})
-    page.drawText('Page ' + i, {x:54,y:421,size:60,color:PDFLib.rgb(.06,.42,.35)})
+    const section = Math.floor((i-1)/10)
+    const accent = PDFLib.rgb(...colors[section % colors.length])
+    const rect = (x,y,width,height,color) => page.drawRectangle({x,y,width,height,color})
+    page.drawText('PageCut', {x:48,y:772,size:22,font:bold,color:ink})
+    page.drawText('SAMPLE DOCUMENT', {x:426,y:774,size:12,font,color:accent})
+    rect(48,735,499,2,pale)
+    rect(48,654,48,7,accent)
+    page.drawText('Page ' + i, {x:46,y:546,size:82,font:bold,color:ink})
+    page.drawText('Section ' + String(section+1).padStart(2,'0') + '    /    20', {x:50,y:497,size:18,font,color:accent})
+    // A ten-page position indicator makes adjacent thumbnails easy to identify.
+    for (let j = 0; j < 10; j++) rect(49+j*50,210,42,40+j*21,j <= (i-1)%10 ? accent : pale)
+    rect(48,91,499,2,pale)
+    page.drawText('Your PDFs stay yours.', {x:48,y:55,size:13,font,color:ink})
+    page.drawText(String(i).padStart(3,'0') + ' / 200', {x:490,y:55,size:13,font,color:accent})
   }
   return doc
 }
@@ -253,23 +271,40 @@ let requestedTool
 function choosePDF(tool) {
   if (busy) return
   requestedTool = tool
-  el('file').multiple = !tool || tool === 'batchButton'
+  el('file').multiple = !tool || tool === 'batchButton' || tool === 'merge'
+  el('file').accept = !tool && !entries.length ? '.pdf,application/pdf,image/png,image/jpeg,image/webp' : '.pdf,application/pdf'
   el('file').click()
 }
 el('drop').onclick = el('add').onclick = () => choosePDF()
 for (const button of document.querySelectorAll('[data-open]'))
   button.onclick = () => choosePDF(button.dataset.open)
 el('file').oncancel = () => { requestedTool = null; el('file').multiple = true }
+function openWorkspaceFiles(files) {
+  if (!files.some(f => f.type.startsWith('image/'))) return addFiles(files)
+  if (files.every(f => f.type.startsWith('image/'))) return pictures.add(files)
+  statusMessage('请分别打开 PDF 和图片。图片可先转为 PDF 再合并。', true)
+}
 el('file').onchange = async event => {
   const files = Array.from(event.target.files)
   const tool = requestedTool
   requestedTool = null
   event.target.value = ''
   event.target.multiple = true
+  if (!tool && !entries.length) return openWorkspaceFiles(files)
   await addFiles(files)
-  if (entries.length && tool) el(tool).click()
+  if (!entries.length || !tool) return
+  if (tool === 'merge') {
+    if (!merging()) statusMessage('已打开一份 PDF，点击「添加 PDF」继续合并。')
+  } else if (tool === 'organize') {
+    expandPreview(true)
+    statusMessage('拖动缩略图排序，或选中要旋转、删除的页面。')
+    el('expand').focus()
+  } else el(tool).click()
 }
-el('demo').onclick = () => addFiles([null])
+el('demo').onclick = event => {
+  event.stopPropagation()
+  addFiles([null])
+}
 el('change').onclick = () => {
   el('groupMove').checked = false
   splitUI.reset()
@@ -302,8 +337,7 @@ for (const zone of [el('drop'), el('edit')]) {
     event.preventDefault()
     zone.classList.remove('over')
     const files = Array.from(event.dataTransfer.files)
-    if (zone === el('drop') && files.length && files.every(f => f.type.startsWith('image/')))
-      pictures.add(files)
+    if (zone === el('drop')) openWorkspaceFiles(files)
     else addFiles(files)
   }
 }
