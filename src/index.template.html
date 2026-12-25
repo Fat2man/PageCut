@@ -134,6 +134,13 @@ main.editing{width:min(1000px,94%);margin-top:8px}
 #photos .row{gap:2px}
 #photos button{padding:4px}
 #pictures.over{outline:2px dashed #168467}
+.toolDialog{width:min(670px,95%);padding:22px}
+.toolDialog h2{margin:0}
+.toolDialog .bar{justify-content:flex-end;margin-top:14px}
+.feedback{font-size:14px;color:#106b58;overflow-wrap:anywhere}
+.feedback.error{color:#ad372d}
+.toolDialog small{display:block;margin-top:10px}
+@media(max-width:520px){.toolDialog .fields{grid-template-columns:1fr 1fr}}
 #split:not([hidden])~#quick{display:none}
 label{font-weight:600}
 input{min-width:0;width:100%;border:1px solid #9bb9ae;border-radius:10px;padding:13px;font-size:18px;outline-color:#12715c}
@@ -268,6 +275,7 @@ pre{white-space:pre-wrap;font-size:12px}
 <button type="button" id="turnRight"><svg viewBox="0 0 24 24"><path d="M21 4v6h-6M21 10a9 9 0 1 0-2 8"/></svg>右转 90°</button>
 <button type="button" id="removePages">删除选中页</button>
 <button type="button" id="undoEdit">撤销</button>
+<button type="button" id="toImages">PDF 转图片</button>
 <button type="button" id="whole" hidden>下载整份 PDF</button>
 </div>
 </form>
@@ -310,6 +318,19 @@ pre{white-space:pre-wrap;font-size:12px}
 <button class="zoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg></button>
 </div>
 </template>
+<dialog class="toolDialog" id="imageExport" aria-labelledby="exportTitle">
+<div class="row"><h2 id="exportTitle">PDF 转图片</h2><button id="closeImages">关闭</button></div>
+<div class="fields">
+<label>导出页码<input id="imageRange"></label>
+<label>图片格式<select id="imageFormat"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></label>
+<label>分辨率<select id="imageDpi"><option>72</option><option selected>144</option><option>200</option><option>300</option></select></label>
+<label>质量（%）<input id="imageQuality" type="number" min="1" max="100" value="90" disabled></label>
+<label>导出方式<select id="imageLayout"><option value="pages">每页一张</option><option value="long">纵向拼接长图</option></select></label>
+</div>
+<small>按页码顺序导出。多张图片将打包为 ZIP，PNG 使用无损编码。复制仅支持单页 PNG。</small>
+<div id="imageStatus" class="feedback" role="status"></div>
+<div class="bar"><button id="copyImage">复制单页</button><button id="exportImage" class="main">导出图片</button></div>
+</dialog>
 <dialog id="packing" aria-labelledby="packText">
 <strong id="packText" role="status"></strong><progress id="packProgress"></progress><button id="cancelPack">取消打包</button>
 </dialog>

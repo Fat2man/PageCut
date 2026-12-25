@@ -243,6 +243,11 @@ function createPreview(range, onToggle) {
   return {
     open(bytes, count) { ready = open(bytes, count) },
     sync, destroy, locate,
+    async document() {
+      await ready
+      if (!doc || closed) throw Error('当前文件无法渲染，请更换文件或浏览器。')
+      return doc
+    },
     resetAnchor() { anchor = null },
     setSplit(action) { splitAction = action },
     async chapters() {
