@@ -316,11 +316,7 @@ button:disabled {
   content: ' · ' attr(data-cut);
   font-size: 12px;
 }
-#packing progress {
-  width: 100%;
-  accent-color: #106b58;
-  margin: 16px 0;
-}
+
 
 .bar {
   display: flex;
@@ -506,9 +502,12 @@ body.moving * {
 #batchList li.failed span:last-child {
   color: #ad372d;
 }
-#batchProgress {
-  width: 100%;
-  accent-color: #106b58;
+#batchList .retryOne {
+  margin: 4px 0 0 auto;
+  color: #106b58;
+  border: 1px solid #abc6bc;
+  border-radius: 8px;
+  padding: 5px 12px;
 }
 #batchButton {
   background: #e5f4ee;

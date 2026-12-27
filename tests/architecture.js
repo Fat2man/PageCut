@@ -36,7 +36,10 @@ test('任务互斥，取消清理结束后才可重入，过期进度不覆盖�
   assert.equal(tasks.state.phase, 'cancelled')
   await tasks.run('third', async (ctx) => {
     ctx.progress(1, 2)
+    ctx.step('current')
+    old.step('previous')
     old.progress(8, 9)
+    assert.equal(tasks.state.step,'current')
     assert.equal(tasks.state.completed, 1)
   })
   assert.equal(tasks.state.phase, 'done')
@@ -180,4 +183,20 @@ test('中英文语言包键与插值参数一致，浏览器识别与显式偏�
   assert.equal(detectLocale('invalid','en-GB'),'en-US')
   assert.equal(detectLocale('en-US','zh-CN'),'en-US')
   assert.equal(detectLocale('zh-CN','en-US'),'zh-CN')
+})
+
+test('批量已有选页为空时单项失败，流程内部进度不会覆盖文件计数', async () => {
+  const entry = await fixture()
+  const task = new TaskManager()
+  await assert.rejects(task.run('batch', ctx =>
+    batchFile({...entry,indices:[]},0,{action:'extract',rule:'current',prefix:''},ctx)
+  ),/页面|选/)
+  const { pipelineBytes } = require('../src/features/workflow/pipeline.ts')
+  const bytes = await task.run('batch', async ctx => {
+    ctx.progress(2, 7)
+    return pipelineBytes(entry, [{ tool:'extract', range:'2,3' },{ tool:'extract', range:'2' }],ctx)
+  })
+  assert.equal(task.state.completed,2)
+  assert.equal(task.state.total,7)
+  assert.equal((await PDFDocument.load(bytes)).getPage(0).getWidth(),303)
 })

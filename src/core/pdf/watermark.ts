@@ -95,9 +95,13 @@ export async function stampedPDF(
     const key = box.width + 'x' + box.height
     if (!layers.has(key)) {
       const layer = stampLayer(box, settings)
-      const blob = await canvasBlob(layer)
-      layer.width = layer.height = 0
-      layers.set(key, await result.embedPng(await blob.arrayBuffer()))
+      try {
+        const blob = await canvasBlob(layer)
+        signal?.throwIfAborted()
+        layers.set(key, await result.embedPng(await blob.arrayBuffer()))
+      } finally {
+        layer.width = layer.height = 0
+      }
     }
     page.drawImage(layers.get(key)!, box)
   }

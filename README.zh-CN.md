@@ -45,7 +45,7 @@ PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、�
 | [![拆分清单](https://fat2man.github.io/PageCut/docs/split.png)](https://fat2man.github.io/PageCut/docs/split.png) | [![合并文件](https://fat2man.github.io/PageCut/docs/merge.png)](https://fat2man.github.io/PageCut/docs/merge.png) |
 | **图片排版与 PDF 生成** | **PDF 转图片与长图导出** |
 | [![图片转 PDF](https://fat2man.github.io/PageCut/docs/pictures.png)](https://fat2man.github.io/PageCut/docs/pictures.png) | [![PDF 转图片](https://fat2man.github.io/PageCut/docs/export.png)](https://fat2man.github.io/PageCut/docs/export.png) |
-| **水印实时预览** | **批量提取与结果下载** |
+| **水印实时预览** | **合同归档与末页预览** |
 | [![文字水印](https://fat2man.github.io/PageCut/docs/watermark.png)](https://fat2man.github.io/PageCut/docs/watermark.png) | [![批量处理](https://fat2man.github.io/PageCut/docs/batch.png)](https://fat2man.github.io/PageCut/docs/batch.png) |
 
 ## 使用
@@ -160,10 +160,21 @@ PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、�
 | 转图片 | 将所选页按 144 DPI 分别导出为 PNG、JPG 或 WebP |
 | 无损压缩尝试 | 压缩 PDF 对象流，保留图片分辨率。若未缩小，沿用输入文件 |
 | 批量重命名 | 统一前缀或保留原名，附加三位序号 |
+| 合同归档 | 提取每份 PDF 的末页，平铺文字水印，按原名或前缀加序号 |
 
 提取、转图片和水印可选择每份文件的首页、末页、奇偶页、全部页、已有选页或统一页码。**统一页码超出某份文件的范围时**，该份会标为失败。调整页码后点击「重试失败项」，之前的成功结果会保留。
 
-处理时可停止。点击「下载 ZIP」保存成功结果，点击「结果报告」另存包含文件名、任务、处理状态和输出文件名的 JSON。关闭窗口或切换任务前请先下载。系统生成的文件名和报告字段随界面语言切换，用户输入的文字、书签标题和原文件名保持原文。
+批量处理、PDF 转图片和拆分打包共用进度面板，显示当前文件、步骤、本次已处理数量和耗时。点击「停止处理」后，可能需要等待当前操作结束。单份导出和拆分打包会丢弃未完成的结果。
+
+批量任务按文件依次执行。停止后，正在处理的文件标为「已取消」，后续文件标为「未处理」。点击「继续未完成项」可用当前参数处理这两类文件。失败项可在对应行单独重试，也可以一起重试。点击「开始处理」会重新处理全部文件。
+
+点击「下载 ZIP」保存完整成功的结果，点击「结果报告」另存包含文件名、任务、处理状态和输出文件名的 JSON。关闭窗口或切换任务前请先下载。未能导入的文件单独提示，不进入处理队列或报告。
+
+#### 复用合同归档流程
+
+1. 在「批量处理」中选择「合同归档」。填写水印文字，前缀留空会沿用原文件名。
+2. 点击「预览首份」核对页码、水印和输出文件名，再点击「开始处理」。两份同名的 `合同.pdf` 会分别生成 `合同_001.pdf` 和 `合同_002.pdf`。
+3. 点击「保存流程」可在本浏览器保存一套固定步骤、水印文字和前缀。下次用同一浏览器打开同一地址，导入新文件后选择「合同归档」并点击「读取模板」。模板不含原文件或预览图。在共享设备上可点击「删除模板」。
 
 ## 页码规则
 
@@ -181,7 +192,7 @@ PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、�
 ## 注意事项
 
 - 不支持加密文件。大型扫描件、长图和批量任务需要较多内存，建议分批处理。
-- 文件留在当前浏览器中，刷新或关闭页面会清除本次工作。主动保存的水印模板会保留在本地，使用共享设备时可点击「删除模板」清除。
+- 刷新或关闭页面会清除本次工作。浏览器允许本地存储时，语言偏好、主动保存的水印模板和合同归档模板会保留在本地。
 - 复制原始页面，不重新栅格化。书签、表单、跨页链接和数字签名可能失效。页面引用可能携带其他对象，请勿用于机密内容脱敏。
 - 组织管理的浏览器可能禁止本地 HTML 或下载，请使用允许此操作的设备。
 
@@ -230,6 +241,7 @@ npm run test:browser
 ```
 
 - `npm test` 运行 [核心测试](tests/test.js) 和 [架构测试](tests/architecture.js)，验证页码、拆分、合并、状态隔离、调度、取消、重试和流程执行。测试不会更新 HTML，也不覆盖浏览器交互。
+- 用 `node --require tsx/cjs tests/benchmark.js` 测量离线成品的首屏、批量提取末页并打包的耗时和内存采样峰值。样本、口径和本轮结果见[开发与验证记录](docs/batch-development.md)。
 - `npm run build` 先执行类型检查，再通过 [Vite 单文件插件](build/singleFile.ts) 将 Logo、pdf-lib、PDF.js、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
 - `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML。测试覆盖预览、提取、拆分、合并、删除与旋转、快捷选页、图片互转、水印和批量处理、中英文切换及语言偏好记忆，并重新读取实际下载的 PDF、图片与 ZIP。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
 

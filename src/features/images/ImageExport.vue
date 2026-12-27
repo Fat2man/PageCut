@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
 import { t } from '@/locales'
 import { ref } from 'vue'
 import { vModal } from '@/app/modal'
@@ -29,7 +30,9 @@ const feedback = ref(''),
   error = ref(false)
 async function run(copy: boolean) {
   if (tasks.busy) return
+  let started = false
   error.value = false
+  feedback.value = ''
   try {
     const pages = selection(range.value, entry.total)
     if (copy && (pages.length !== 1 || format.value !== 'png')) throw Error(t('copyHint'))
@@ -37,7 +40,10 @@ async function run(copy: boolean) {
       throw Error(t('qualityError'))
     const prefix = safeStem(entry.name.replace(/\.pdf$/i, ''))
     const long = layout.value === 'long'
+    started = true
     await tasks.run('imageExport', async (ctx) => {
+      ctx.step(t('images'))
+      ctx.progress(0, pages.length)
       const archive = pages.length > 1 && !long ? new Archive() : null
       try {
         await tools.images.execute(
@@ -63,6 +69,7 @@ async function run(copy: boolean) {
             else saveBlob(blob, name)
           }
         )
+        ctx.checkpoint()
         if (archive) saveBlob(archive.finish(), prefix + t('imagesZip'))
       } catch (e) {
         archive?.cancel()
@@ -71,8 +78,8 @@ async function run(copy: boolean) {
     })
     feedback.value = copy ? t('copied') : t('exported')
   } catch (e) {
-    feedback.value = message(e)
-    error.value = true
+    error.value = !started || tasks.state.phase !== 'cancelled'
+    feedback.value = error.value ? message(e) : t('stopped')
   }
 }
 </script>
@@ -131,9 +138,8 @@ async function run(copy: boolean) {
       </label>
     </div>
     <small>{{ t('exportHelp') }}</small>
-    <div id="imageStatus" :class="{ error }" class="feedback" role="status">
-      {{ tasks.busy ? t('converting', { done: tasks.state.completed, total: tasks.state.total }) : feedback }}
-    </div>
+    <TaskProgress v-if="tasks.busy" :file="entry.name" stop-id="stopImages" />
+    <div id="imageStatus" :class="{ error }" class="feedback" role="status">{{ feedback }}</div>
     <div class="bar">
       <button id="copyImage" @click="run(true)" :disabled="tasks.busy">{{ t('copy') }}</button>
       <button id="exportImage" @click="run(false)" :disabled="tasks.busy" class="main">

@@ -52,7 +52,7 @@ Select a screenshot to enlarge it.
 | [![Split](https://fat2man.github.io/PageCut/docs/en/split.png)](https://fat2man.github.io/PageCut/docs/en/split.png) | [![Merge](https://fat2man.github.io/PageCut/docs/en/merge.png)](https://fat2man.github.io/PageCut/docs/en/merge.png) |
 | **Images to PDF** | **PDF to images** |
 | [![Image layout](https://fat2man.github.io/PageCut/docs/en/pictures.png)](https://fat2man.github.io/PageCut/docs/en/pictures.png) | [![Image export](https://fat2man.github.io/PageCut/docs/en/export.png)](https://fat2man.github.io/PageCut/docs/en/export.png) |
-| **Watermark preview** | **Batch jobs** |
+| **Watermark preview** | **Contract workflow preview** |
 | [![Watermark](https://fat2man.github.io/PageCut/docs/en/watermark.png)](https://fat2man.github.io/PageCut/docs/en/watermark.png) | [![Batch jobs](https://fat2man.github.io/PageCut/docs/en/batch.png)](https://fat2man.github.io/PageCut/docs/en/batch.png) |
 
 ### Extract and preview
@@ -150,13 +150,25 @@ Open **Batch processing** to extract pages, split at fixed intervals, apply tile
 
 For extraction, image export, and watermarks, select the first, last, odd, even, all, previously selected, or specified pages of each file. If a range is invalid for some documents, correct it and retry failed items. Use **Retry failed** to keep successful results. Click **Download ZIP** and optionally **Download report** before closing the dialog or switching tasks. Reports and generated file labels use the current language. Original file names, user-entered text, and bookmark titles are preserved.
 
+Batch processing, PDF image export and split ZIP creation share a progress panel showing the file, step, count and elapsed time. **Stop** may take effect after the current operation finishes. A cancelled single export or split ZIP is discarded.
+
+In a batch, **Stop** keeps completed files. **Resume unfinished** processes the cancelled file and those still waiting with the current settings. Use **Retry** on one failed row or **Retry failed** for all failures. **Start** reruns the entire list. Only complete results enter the ZIP. Files rejected on import are listed separately and excluded from the report.
+
+#### Reuse a contract workflow
+
+1. Choose **Batch processing → Archive contracts**. Enter the watermark text and optionally a prefix.
+2. Select **Preview first file** to check the last page, tiled watermark and output name. Select **Start** to produce one single-page PDF per input. Two files named `Contract.pdf` become `Contract_001.pdf` and `Contract_002.pdf`.
+3. **Save workflow** stores one fixed sequence with its text and prefix locally. Open the same address in the same browser, import another batch and choose **Archive contracts → Load preset**. The preset excludes documents and previews. Use **Delete preset** on shared devices.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
 - Edits may invalidate bookmarks, forms, internal links, or digital signatures. Removing pages or applying watermarks does **not** securely redact content.
-- Reloading the page clears the working session. Language preferences and explicitly saved watermark presets persist when browser storage is available. Managed browsers may restrict local HTML, downloads, or the clipboard.
+- Reloading the page clears the working session. Language preferences and explicitly saved watermark and contract presets persist when browser storage is available. Managed browsers may restrict local HTML, downloads, or the clipboard.
 
 ## Development
+
+Run `node --require tsx/cjs tests/benchmark.js` after building to measure first preview, last-page ZIP export and sampled memory on four offline fixtures. See the [development and verification notes](docs/batch-development.md) for methodology and results.
 
 Use Node.js 22.13 or newer. PageCut Architecture 2.0 uses Vue 3, strict TypeScript, Pinia, and Vite. PDF generation, rendering, and ZIP export use pdf-lib, PDF.js, and fflate. These dependencies are bundled locally. End users only need the standalone HTML file.
 

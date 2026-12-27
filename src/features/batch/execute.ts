@@ -5,11 +5,13 @@ import type { ImageOptions } from '@/core/image/export'
 import { withRenderer } from '@/core/renderer/session'
 import { defaultStamp } from '@/core/pdf/watermark'
 import type { TaskContext } from '@/core/task/manager'
-import { tools, type BatchId } from '@/services/tools'
+import { batchActions, type BatchAction } from '@/locales/catalog'
+import { pipelineBytes } from '@/features/workflow/pipeline'
+import { tools } from '@/services/tools'
 import { safeStem } from '@/services/naming'
 
 export interface BatchOptions {
-  action: BatchId
+  action: BatchAction
   prefix: string
   size: number
   format: ImageOptions['format']
@@ -47,13 +49,31 @@ function pages({ entry, options }: Input) {
   return indices
 }
 
-const handlers: Record<BatchId, (input: Input) => Promise<string | void>> = {
+const handlers: Record<BatchAction, (input: Input) => Promise<string | void>> = {
+  async contract({ entry, options, ctx, add }) {
+    if (!options.text.trim()) {
+      ctx.step(t('batchStamp'))
+      throw Error(t('enterStamp'))
+    }
+    const output = await pipelineBytes(
+      entry,
+      [
+        { tool: 'extract', range: String(entry.total) },
+        { tool: 'watermark', range: '1', stamp: { ...defaultStamp(), text: options.text } }
+      ],
+      ctx
+    )
+    ctx.step(t('batchRename'))
+    ctx.checkpoint()
+    add('.pdf', output)
+  },
   async extract(input) {
     input.add('.pdf', await tools.extract.execute(input.entry.source, pages(input)))
   },
   async split({ entry, options, ctx, add }) {
     const parts = tools.split.execute(entry.total, 'fixed', String(options.size))
     for (const [i, part] of parts.entries()) {
+      ctx.step(t('packing', { done: i, total: parts.length }))
       await ctx.yield()
       add(
         '_' + String(i + 1).padStart(3, '0') + '.pdf',
@@ -82,7 +102,13 @@ const handlers: Record<BatchId, (input: Input) => Promise<string | void>> = {
       await tools.images.execute(
         doc,
         indices,
-        { format: options.format, scale: 2, quality: 0.9, signal: ctx.signal },
+        {
+          format: options.format,
+          scale: 2,
+          quality: 0.9,
+          signal: ctx.signal,
+          progress: (done) => ctx.step(t('converting', { done, total: indices.length }))
+        },
         async (suffix, blob) => add('_' + suffix, new Uint8Array(await blob.arrayBuffer()))
       )
     })
@@ -97,6 +123,11 @@ const handlers: Record<BatchId, (input: Input) => Promise<string | void>> = {
   }
 }
 
+export function batchName(entry: DocumentEntry, index: number, prefix: string) {
+  const stem = safeStem(prefix.trim() || entry.name.replace(/\.pdf$/i, ''))
+  return stem + '_' + String(index + 1).padStart(3, '0')
+}
+
 // 单份文件全部成功后才交付结果，失败时不会把半份拆分结果混入下一次重试。
 export async function batchFile(
   entry: DocumentEntry,
@@ -104,15 +135,18 @@ export async function batchFile(
   options: BatchOptions,
   ctx: TaskContext
 ) {
-  const stem = safeStem(options.prefix || entry.name.replace(/\.pdf$/i, ''))
-  const name = stem + '_' + String(index + 1).padStart(3, '0')
   const files = new Map<string, Uint8Array>()
   ctx.checkpoint()
+  ctx.step(t(batchActions[options.action]))
+  let name: string | undefined
   const detail = await handlers[options.action]({
     entry,
     options,
     ctx,
-    add: (suffix, bytes) => files.set(name + suffix, bytes)
+    add: (suffix, bytes) => {
+      name ??= batchName(entry, index, options.prefix)
+      files.set(name + suffix, bytes)
+    }
   })
   ctx.checkpoint()
   return { files, detail }

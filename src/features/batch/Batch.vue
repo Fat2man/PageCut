@@ -5,9 +5,11 @@ import { runQueue } from '@/core/task/queue'
 import { vModal } from '@/app/modal'
 import { Archive } from '@/services/archive'
 import { saveBlob } from '@/services/download'
-import { batchLabels, batchHints } from '@/locales/catalog'
+import TaskProgress from '@/components/TaskProgress.vue'
+import ContractPreset from '@/features/workflow/ContractPreset.vue'
+import { batchActions, batchHints } from '@/locales/catalog'
 import { message } from '@/core/task/manager'
-import { batchFile, type BatchOptions } from './execute'
+import { batchFile, batchName, type BatchOptions } from './execute'
 import { useDocuments } from '@/stores/documents'
 import { useSettings } from '@/stores/settings'
 import { useTaskStore } from '@/stores/task'
@@ -18,8 +20,7 @@ const docs = useDocuments(),
 
 interface Job {
   status: string
-  action?: string
-  failed?: boolean
+  phase: 'pending' | 'running' | 'failed' | 'cancelled' | 'done'
   files?: Map<string, Uint8Array>
 }
 const options = reactive<BatchOptions>({
@@ -33,12 +34,21 @@ const options = reactive<BatchOptions>({
 })
 const jobs = shallowRef<Job[]>([])
 const hasRange = computed(() => ['extract', 'images', 'watermark'].includes(options.action))
-const succeeded = computed(() => jobs.value.filter((job) => job.files).length)
-const failed = computed(() => jobs.value.filter((job) => job.failed).length)
+const counts = computed(() => {
+  const totals = { done: 0, failed: 0, pending: 0, cancelled: 0, running: 0 }
+  for (const job of jobs.value) totals[job.phase]++
+  return totals
+})
+const currentFile = computed(() =>
+  tasks.state.name === 'previewContract'
+    ? docs.entries[0].name
+    : docs.entries[jobs.value.findIndex((job) => job.phase === 'running')]?.name
+)
 const feedback = ref(''),
   finished = ref(false)
+const action = computed(() => t(batchActions[options.action]))
 function reset() {
-  jobs.value = docs.entries.map(() => shallowReactive({ status: t('pending') }))
+  jobs.value = docs.entries.map(() => shallowReactive<Job>({ phase: 'pending', status: t('pending') }))
   finished.value = false
   feedback.value = t('fileCount', { count: jobs.value.length })
 }
@@ -54,12 +64,18 @@ watch(options, () => {
   if (finished.value) feedback.value = t('paramsChanged')
 })
 
-async function run(retry = false) {
+async function run(mode: 'all' | 'failed' | 'resume' | number = 'all') {
   if (tasks.busy) return
-  if (!retry) reset()
+  if (mode === 'all') reset()
   const config = { ...options, text: options.text.trim(), prefix: options.prefix.trim() }
+  const indices = jobs.value.flatMap(({ phase }, i) => {
+    if (typeof mode === 'number') return i === mode && phase === 'failed' ? [i] : []
+    if (mode === 'failed') return phase === 'failed' ? [i] : []
+    return phase === 'pending' || phase === 'cancelled' ? [i] : []
+  })
+  if (!indices.length) return
+  feedback.value = ''
   try {
-    const indices = jobs.value.flatMap((job, i) => (retry && !job.failed ? [] : [i]))
     await tasks.run('batch', (ctx) =>
       runQueue(
         indices,
@@ -67,11 +83,10 @@ async function run(retry = false) {
         (index) => batchFile(docs.entries[index], index, config, ctx),
         (event) => {
           const job = jobs.value[event.index]
+          job.phase = event.phase
           if (event.phase === 'running') {
-            job.action = t(batchLabels[config.action])
+            ctx.step(action.value)
             job.status = t('running')
-            job.failed = false
-            feedback.value = t('progress', { done: event.index + 1, total: jobs.value.length })
           } else if (event.phase === 'done') {
             job.files = event.value.files
             job.status = t('done', {
@@ -80,8 +95,10 @@ async function run(retry = false) {
                 (job.files.size === 1 ? t('singleOutput') : t('numOutputs', { count: job.files.size }))
             })
           } else {
-            job.status = event.phase === 'cancelled' ? t('stopped') : message(event.error)
-            job.failed = true
+            job.status =
+              event.phase === 'cancelled'
+                ? t('stopped')
+                : t('failedAt', { step: tasks.state.step, reason: message(event.error) })
           }
         }
       )
@@ -94,17 +111,19 @@ async function run(retry = false) {
   }
   finished.value = true
   feedback.value =
-    (tasks.state.phase === 'cancelled' ? t('stoppedNote') : '') +
     t('summary', {
-      success: succeeded.value,
-      failed: failed.value,
-      pending: jobs.value.length - succeeded.value - failed.value
-    })
+      success: counts.value.done,
+      failed: counts.value.failed,
+      pending: counts.value.pending,
+      cancelled: counts.value.cancelled
+    }) +
+    ' · ' +
+    t('elapsed', { seconds: (tasks.state.elapsed / 1000).toFixed(1) })
 }
 function report() {
   const data = jobs.value.map((job, i) => ({
     [t('reportFile')]: docs.entries[i].name,
-    [t('reportTask')]: job.action,
+    [t('reportTask')]: action.value,
     [t('reportResult')]: job.status,
     [t('reportOutput')]: job.files ? [...job.files.keys()] : []
   }))
@@ -137,7 +156,7 @@ function download() {
       <label>
         {{ t('task') }}
         <select id="batchAction" v-model="options.action">
-          <option v-for="(label, id) in batchLabels" :key="id" :value="id">{{ t(label) }}</option>
+          <option v-for="(label, id) in batchActions" :key="id" :value="id">{{ t(label) }}</option>
         </select>
       </label>
       <label id="batchScope" :hidden="!hasRange">
@@ -160,7 +179,7 @@ function download() {
         {{ t('partSize') }}
         <input type="number" id="batchSize" v-model.number="options.size" min="1" />
       </label>
-      <label id="batchTextLabel" :hidden="options.action !== 'watermark'">
+      <label id="batchTextLabel" :hidden="!['watermark', 'contract'].includes(options.action)">
         {{ t('batchText') }}
         <input id="batchText" v-model="options.text" maxlength="100" />
       </label>
@@ -178,22 +197,49 @@ function download() {
       </label>
     </div>
     <small id="batchHint">{{ t(batchHints[options.action]) }} {{ docs.issues }}</small>
+    <ContractPreset
+      v-if="options.action === 'contract'"
+      :options="options"
+      @restore="Object.assign(options, $event)"
+    />
     <ol id="batchList">
-      <li v-for="(job, i) in jobs" :key="i" :class="{ failed: job.failed }">
-        <span>{{ docs.entries[i].name }}</span>
-        <span>{{ job.status }}</span>
+      <li v-for="(job, i) in jobs" :key="i" :class="{ failed: job.phase === 'failed' }">
+        <span>
+          {{ docs.entries[i].name }}
+          <small v-if="options.action === 'contract'">
+            →
+            {{
+              job.files ? [...job.files.keys()][0] : batchName(docs.entries[i], i, options.prefix) + '.pdf'
+            }}
+          </small>
+        </span>
+        <span>
+          {{ job.status }}
+          <button v-if="job.phase === 'failed'" class="retryOne" :disabled="tasks.busy" @click="run(i)">
+            {{ t('retryOne') }}
+          </button>
+        </span>
       </li>
     </ol>
-    <progress id="batchProgress" :value="succeeded + failed" :max="jobs.length"></progress>
-    <div id="batchStatus" :class="{ error: failed > 0 }" role="status" class="feedback">{{ feedback }}</div>
+    <TaskProgress v-if="tasks.busy" :file="currentFile" progress-id="batchProgress" stop-id="stopBatch" />
+    <div id="batchStatus" :class="{ error: counts.failed > 0 }" role="status" class="feedback">
+      {{ feedback }}
+    </div>
     <div class="bar">
       <button id="batchReport" @click="report" :disabled="!finished || tasks.busy">{{ t('report') }}</button>
-      <button id="retryBatch" @click="run(true)" :hidden="!failed" :disabled="tasks.busy">
+      <button id="retryBatch" @click="run('failed')" :hidden="!counts.failed" :disabled="tasks.busy">
         {{ t('retry') }}
       </button>
-      <button id="stopBatch" @click="tasks.cancel()" :hidden="!tasks.busy">{{ t('stop') }}</button>
+      <button
+        id="resumeBatch"
+        v-if="finished && (counts.cancelled || counts.pending)"
+        @click="run('resume')"
+        :disabled="tasks.busy"
+      >
+        {{ t('resume') }}
+      </button>
       <button id="runBatch" @click="run()" :disabled="tasks.busy">{{ t('start') }}</button>
-      <button id="batchSave" @click="download" :disabled="!succeeded || tasks.busy" class="main">
+      <button id="batchSave" @click="download" :disabled="!counts.done || tasks.busy" class="main">
         {{ t('zip') }}
       </button>
     </div>

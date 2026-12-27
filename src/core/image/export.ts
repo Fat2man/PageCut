@@ -10,13 +10,26 @@ export interface ImageOptions {
   progress?: (completed: number) => void
   signal?: AbortSignal
 }
-export async function renderPage(doc: PDFDocumentProxy, index: number, scale: number) {
+export async function renderPage(doc: PDFDocumentProxy, index: number, scale: number, signal?: AbortSignal) {
   const page = await doc.getPage(index + 1)
   try {
     const viewport = page.getViewport({ scale })
     const canvas = makeCanvas(viewport.width, viewport.height)
-    await page.render({ canvas, viewport }).promise
-    return canvas
+    try {
+      signal?.throwIfAborted()
+      const task = page.render({ canvas, viewport })
+      const cancel = () => task.cancel()
+      signal?.addEventListener('abort', cancel, { once: true })
+      try {
+        await task.promise
+        return canvas
+      } finally {
+        signal?.removeEventListener('abort', cancel)
+      }
+    } catch (error) {
+      canvas.width = canvas.height = 0
+      throw error
+    }
   } finally {
     page.cleanup()
   }
@@ -36,41 +49,44 @@ export async function exportImages(
   let sheet,
     ctx,
     y = 0
-  if (long) {
-    let width = 0,
-      height = 0
-    for (const index of indices) {
-      options.signal?.throwIfAborted()
-      const viewport = (await doc.getPage(index + 1)).getViewport({ scale })
-      width = Math.max(width, Math.ceil(viewport.width))
-      height += Math.ceil(viewport.height)
-    }
-    sheet = makeCanvas(width, height)
-    ctx = sheet.getContext('2d')!
-    ctx.fillStyle = 'white'
-    ctx.fillRect(0, 0, width, height)
-  }
-  for (const [position, index] of indices.entries()) {
+  async function output(name: string, canvas: HTMLCanvasElement) {
+    const blob = await canvasBlob(canvas, mime, quality)
     options.signal?.throwIfAborted()
-    const canvas = await renderPage(doc, index, scale)
-    try {
-      if (sheet) {
-        ctx!.drawImage(canvas, Math.floor((sheet.width - canvas.width) / 2), y)
-        y += canvas.height
-      } else {
-        const suffix = String(position + 1).padStart(3, '0') + t('imageSuffix', { page: index + 1 }) + ext
-        await emit(suffix, await canvasBlob(canvas, mime, quality))
-      }
-      progress?.(position + 1)
-    } finally {
-      canvas.width = canvas.height = 0
-    }
+    await emit(name, blob)
   }
-  if (sheet) {
-    try {
-      await emit(t('stripName') + ext, await canvasBlob(sheet, mime, quality))
-    } finally {
-      sheet.width = sheet.height = 0
+  try {
+    if (long) {
+      let width = 0,
+        height = 0
+      for (const index of indices) {
+        options.signal?.throwIfAborted()
+        const viewport = (await doc.getPage(index + 1)).getViewport({ scale })
+        width = Math.max(width, Math.ceil(viewport.width))
+        height += Math.ceil(viewport.height)
+      }
+      sheet = makeCanvas(width, height)
+      ctx = sheet.getContext('2d')!
+      ctx.fillStyle = 'white'
+      ctx.fillRect(0, 0, width, height)
     }
+    for (const [position, index] of indices.entries()) {
+      options.signal?.throwIfAborted()
+      const canvas = await renderPage(doc, index, scale, options.signal)
+      try {
+        if (sheet) {
+          ctx!.drawImage(canvas, Math.floor((sheet.width - canvas.width) / 2), y)
+          y += canvas.height
+        } else {
+          const suffix = String(position + 1).padStart(3, '0') + t('imageSuffix', { page: index + 1 }) + ext
+          await output(suffix, canvas)
+        }
+        progress?.(position + 1)
+      } finally {
+        canvas.width = canvas.height = 0
+      }
+    }
+    if (sheet) await output(t('stripName') + ext, sheet)
+  } finally {
+    if (sheet) sheet.width = sheet.height = 0
   }
 }

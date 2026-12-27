@@ -18,14 +18,14 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
   async function paint(target: HTMLElement, index: number, size: number) {
     const job: Job = {}
     jobs.set(target, job)
-    let page
+    let page, canvas: HTMLCanvasElement | undefined
     try {
       page = await doc.getPage(index + 1)
       if (jobs.get(target) !== job) return
       const base = page.getViewport({ scale: 1 })
       const scale = Math.min(size / base.width, (size * 1.4) / base.height)
       const viewport = page.getViewport({ scale })
-      const canvas = document.createElement('canvas')
+      canvas = document.createElement('canvas')
       canvas.width = Math.ceil(viewport.width)
       canvas.height = Math.ceil(viewport.height)
       job.task = page.render({ canvas, viewport })
@@ -35,6 +35,7 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
       if (jobs.get(target) === job) target.dataset.failed = 'true'
     } finally {
       if (jobs.get(target) === job) jobs.delete(target)
+      if (canvas && !target.contains(canvas)) canvas.width = canvas.height = 0
       page?.cleanup()
     }
   }
@@ -76,6 +77,7 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
       observer.disconnect()
       pending.clear()
       for (const target of jobs.keys()) release(target)
+      for (const canvas of grid.querySelectorAll('canvas')) canvas.width = canvas.height = 0
     }
   }
 }

@@ -9,7 +9,10 @@ export const batchLabels: Record<BatchId, StaticKey> = {
   compress: 'batchCompress',
   rename: 'batchRename'
 }
-export const batchHints: Record<BatchId, StaticKey> = {
+export const batchActions = { ...batchLabels, contract: 'contract' } as const
+export type BatchAction = keyof typeof batchActions
+export const batchHints: Record<BatchAction, StaticKey> = {
+  contract: 'contractHint',
   extract: 'batchExtractHint',
   split: 'batchSplitHint',
   watermark: 'batchStampHint',

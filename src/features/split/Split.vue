@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TaskProgress from '@/components/TaskProgress.vue'
 import { t } from '@/locales'
 import { computed, ref, reactive, shallowRef, watch } from 'vue'
 import { usePreviewDocument } from '@/composables/usePreviewDocument'
@@ -140,6 +141,7 @@ async function save(index?: number) {
       return
     }
     const zip = await tasks.run('pack', async (ctx) => {
+      ctx.step(t('zipAll'))
       const archive = new Archive()
       try {
         for (const [i, part] of parts.entries()) {
@@ -244,11 +246,12 @@ async function save(index?: number) {
         aria-labelledby="packText"
         @cancel.prevent="tasks.cancel()"
       >
-        <strong id="packText" role="status">
-          {{ t('packing', { done: tasks.state.completed, total: tasks.state.total }) }}
-        </strong>
-        <progress id="packProgress" :max="tasks.state.total" :value="tasks.state.completed"></progress>
-        <button id="cancelPack" @click="tasks.cancel()">{{ t('cancelZip') }}</button>
+        <TaskProgress
+          id="packText"
+          :file="docs.active.name"
+          progress-id="packProgress"
+          stop-id="cancelPack"
+        />
       </dialog>
     </Teleport>
   </div>
