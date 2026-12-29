@@ -220,9 +220,15 @@ In **Images to PDF**, add two tightly cropped images, front first. Open **ID car
 
 Order images in **Images to PDF**, or select receipt pages in one PDF. Choose **Print receipts**, set 2, 4 or 6 items per A4 sheet and adjust the margins. Build the preview, inspect each sheet and print or download it. Items fit without cropping. PDF pages become images in the print copy, without a searchable text layer. For more than 24 sheets, download and print from a PDF reader.
 
+### Protect PDF and open with a known password
+
+Open one PDF and choose **Protect PDF**. Enter and confirm a password to download a protected copy of the whole document. When opening a protected PDF, supply a known password with permission to remove protection. Choose **Download unlocked copy** or continue editing. Regular edits, merges and batch exports do not inherit the password.
+
+An ephemeral local worker handles the password. PageCut does not write it to app storage, templates, logs or reports. Keep your password safe. There is no password recovery.
+
 ## Limitations
 
-- Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
+- Certificate-based encryption and unsupported protection schemes cannot be opened. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
 - Edits may invalidate bookmarks, forms, internal links, or digital signatures. Removing pages or applying watermarks does **not** securely redact content.
 - Reloading the page clears the working session. Language preferences and explicitly saved watermark and contract presets persist when browser storage is available. Managed browsers may restrict local HTML, downloads, or the clipboard.
 
@@ -230,7 +236,7 @@ Order images in **Images to PDF**, or select receipt pages in one PDF. Choose **
 
 Run `node --require tsx/cjs tests/benchmark.js` after building to measure first preview, last-page ZIP export and sampled memory on four offline fixtures. See the [development and verification notes](docs/batch-development.md) for methodology and results.
 
-Use Node.js 22.13 or newer. PageCut Architecture 2.0 uses Vue 3, strict TypeScript, Pinia, and Vite. PDF generation, rendering, and ZIP export use pdf-lib, PDF.js, and fflate. These dependencies are bundled locally. End users only need the standalone HTML file.
+Use Node.js 22.13 or newer. PageCut Architecture 2.0 uses Vue 3, strict TypeScript, Pinia, and Vite. PDF generation, rendering, and ZIP export use pdf-lib, PDF.js, and fflate. A local [LibPDF](https://libpdf.documenso.com/docs/api/pdf) worker handles PDF passwords. These dependencies are bundled locally. End users only need the standalone HTML file.
 
 ```sh
 npm ci --ignore-scripts

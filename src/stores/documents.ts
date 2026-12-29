@@ -15,6 +15,14 @@ import { tools } from '@/services/tools'
 import { useTaskStore } from './task'
 import { useSettings } from './settings'
 
+// The ES5 pdf-lib build returns a plain Error from its Error subclass.
+function isProtected(error: unknown) {
+  return (
+    error instanceof EncryptedPDFError ||
+    (error instanceof Error && error.message === new EncryptedPDFError().message)
+  )
+}
+
 export const useDocuments = defineStore('documents', () => {
   const tasks = useTaskStore(),
     ui = useSettings()
@@ -72,7 +80,11 @@ export const useDocuments = defineStore('documents', () => {
     ui.notify()
   }
 
-  async function add(files: (File | null)[], selectAll = false) {
+  async function add(
+    files: (File | null)[],
+    selectAll = false,
+    unlock?: (file: File) => Promise<File | null>
+  ) {
     if (tasks.busy || !files.length) return false
     const added: DocumentEntry[] = [],
       failures: { name?: string; encrypted: boolean }[] = []
@@ -80,15 +92,29 @@ export const useDocuments = defineStore('documents', () => {
       for (const [i, file] of files.entries()) {
         ui.notify(t('reading', { name: file?.name || t('sampleFile') }))
         try {
-          const doc = file ? await PDFDocument.load(await file.arrayBuffer()) : await example()
+          let input = file
+          let doc: PDFDocument
+          try {
+            doc = file ? await PDFDocument.load(await file.arrayBuffer()) : await example()
+          } catch (e) {
+            if (!isProtected(e) || !file || !unlock) throw e
+            input = await unlock(file)
+            if (!input) {
+              ctx.progress(i + 1, files.length)
+              continue
+            }
+            doc = await PDFDocument.load(await input.arrayBuffer())
+          }
           const range = !file
             ? '50-80'
             : selectAll || files.length > 1 || entries.value.length
               ? fullRange(doc.getPageCount())
               : ''
-          added.push(shallowReactive(createEntry(doc, file, range)))
+          const entry = createEntry(doc, input, range)
+          if (input !== file) entry.unlocked = true
+          added.push(shallowReactive(entry))
         } catch (error) {
-          failures.push({ name: file?.name, encrypted: error instanceof EncryptedPDFError })
+          failures.push({ name: file?.name, encrypted: isProtected(error) })
         }
         ctx.progress(i + 1, files.length)
       }
@@ -99,7 +125,7 @@ export const useDocuments = defineStore('documents', () => {
         activate(added[0])
       }
       skipped.value = failures
-      ui.notify(entries.value.length ? '' : issues.value, !entries.value.length)
+      ui.notify(entries.value.length ? '' : issues.value, !entries.value.length && !!failures.length)
     })
     return added.length > 0
   }

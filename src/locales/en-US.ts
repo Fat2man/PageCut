@@ -139,6 +139,21 @@ export const enUS = {
   receiptRaster: 'Selected PDF pages are rendered as images. The print copy has no searchable text layer.',
   receiptSummary: '{count} receipts · {sheets} A4 sheets',
   receiptLimit: 'For this large job, download the PDF and print from a reader to limit browser memory use.',
+  officeProtect: 'Protect PDF',
+  pdfSecret: 'Open password',
+  pdfRepeat: 'Confirm password',
+  protectHint:
+    'Protects a copy of the entire document. Keep the password safe. PageCut cannot save or recover it.',
+  protectSave: 'Download protected copy',
+  protectLimit: 'Enter a nonblank password of up to 127 UTF-8 bytes.',
+  protectMatch: 'The passwords do not match.',
+  unlockTitle: 'Open protected PDF',
+  unlockHint: 'Enter the known password. You can edit locally. Standard downloads will be unprotected.',
+  unlockOpen: 'Open file',
+  unlockDownload: 'Download unlocked copy',
+  unlockWrong: 'Incorrect password. Try again.',
+  unlockDenied: 'This password does not grant permission to remove protection.',
+  passwordFailure: 'Unable to process this file. Check its format and protection type.',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',
@@ -214,7 +229,7 @@ export const enUS = {
   otherGuide:
     'Choose Images to PDF, PDF to images, Watermark PDF, or Batch processing in the workspace. Document tools are also available in the editor. In Batch processing, choose Archive contracts to extract, watermark and rename each last page. Download results before closing the dialog.',
   warning:
-    'Encrypted files are unsupported. Bookmarks, interactive forms, and digital signatures may not survive edits. Do not use PageCut to redact sensitive content.',
+    'Protected files require a known password with sufficient permissions. Regular exports are unprotected. Bookmarks, interactive forms, and digital signatures may not survive edits. Do not use PageCut to redact sensitive content.',
   sampleFile: 'sample document',
   reading: 'Opening {name}…',
   encrypted: 'Encrypted file',

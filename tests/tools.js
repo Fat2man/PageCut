@@ -373,7 +373,7 @@ test('架构回归：离线资源、许可声明与预览会话释放', async t 
   assert.equal(await p.locator('script[src],link[rel=stylesheet]').count(),0)
   await p.click('#license')
   const notices = await p.innerText('#terms')
-  for (const name of ['pdf-lib','pdfjs-dist','fflate','vue','pinia']) assert.ok(notices.includes(name))
+  for (const name of ['pdf-lib','pdfjs-dist','fflate','vue','pinia','@libpdf/core']) assert.ok(notices.includes(name))
   await p.click('#close')
   for (let i=1;i<=3;i++) {
     await p.setInputFiles('#file',await sample(3))
@@ -1130,4 +1130,75 @@ test('PDF 票据按选区排版，清空选区后默认排整份文件', async t
     assert.equal(pdf.getPageCount(),count)
     await p.keyboard.press('Escape')
   }
+})
+
+test('PDF 打开密码保护、错误提示、已知密码解密与继续编辑，不记录密码', async t => {
+  const p = await open(t)
+  p.setDefaultTimeout(20000)
+  const password = 'PageCut-Test-2026!'
+  const wrong = 'Wrong-Test-Password!'
+  const logs = []
+  p.on('console', msg => logs.push(msg.text()))
+  async function checkPrivacy() {
+    const saved = await p.evaluate(() => JSON.stringify([localStorage,sessionStorage]))
+    for (const value of [password,wrong]) {
+      assert.ok(!saved.includes(value))
+      assert.ok(logs.every(line => !line.includes(value)))
+    }
+  }
+  const file = await sample(2)
+  const doc = await PDFDocument.load(file.buffer)
+  doc.getPages().forEach((page,i) => page.drawText('Invoice ' + (i+1), {x:30,y:300}))
+  file.buffer = Buffer.from(await doc.save())
+  await p.setInputFiles('#file',file)
+  await p.click('#officeProtect')
+  await p.fill('#pdfPassword',password)
+  await p.fill('#pdfConfirm',wrong)
+  assert.ok(await p.isDisabled('#officeSave'))
+  await p.fill('#pdfConfirm',password)
+  const encrypted = await download(p,'#officeSave')
+  await assert.rejects(PDFDocument.load(encrypted), /is encrypted/)
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const task = getDocument({
+    data:Uint8Array.from(encrypted),password,
+    standardFontDataUrl:path.resolve(__dirname,'../node_modules/pdfjs-dist/standard_fonts').replaceAll('\\','/') + '/'
+  })
+  try {
+    const reader = await task.promise
+    assert.equal(reader.numPages, 2)
+    const page = await reader.getPage(1)
+    assert.match((await page.getTextContent()).items.map(i=>i.str).join(''), /Invoice 1/)
+  } finally { await task.destroy() }
+  await checkPrivacy()
+  await p.keyboard.press('Escape')
+  await p.click('#change')
+  await p.setInputFiles('#file',{...file,buffer:encrypted})
+  await p.waitForSelector('#unlockPassword')
+  assert.ok(await p.isDisabled('#unlockSubmit'))
+  await p.keyboard.press('Escape')
+  await p.waitForSelector('#unlockPassword',{state:'detached'})
+  assert.equal((await p.locator('#status').textContent()).trim(),'')
+  await p.setInputFiles('#file',[{...file,buffer:encrypted},{...file,buffer:encrypted}])
+  await p.waitForSelector('#unlockPassword')
+  await p.keyboard.press('Escape')
+  await p.fill('#unlockPassword',wrong)
+  await p.click('#unlockSubmit')
+  await p.waitForSelector('#unlockError')
+  assert.match(await p.innerText('#unlockError'),/密码/)
+  assert.equal(await p.locator('#downloadUnlocked:visible:enabled').count(),0)
+  await checkPrivacy()
+  await p.fill('#unlockPassword',password)
+  await p.click('#unlockSubmit')
+  const unlocked = await PDFDocument.load(await download(p,'#downloadUnlocked'))
+  assert.deepEqual(unlocked.getPages().map(page => page.getWidth()),[301,302])
+  await p.fill('#range','2')
+  await p.click('#turnRight')
+  const edited = await PDFDocument.load(await download(p,'#whole'))
+  assert.deepEqual(edited.getPages().map(page => page.getRotation().angle),[0,90])
+  await p.click('#officeTextExtract')
+  await p.fill('#officeRange','1-2')
+  await p.click('#extractText')
+  await p.waitForSelector('#officeSave:enabled')
+  assert.match((await download(p,'#officeSave')).toString('utf8'), /Invoice 1[\s\S]*Invoice 2/)
+  await checkPrivacy()
 })

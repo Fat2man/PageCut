@@ -13,6 +13,7 @@ export interface EditStep {
 export interface DocumentEntry {
   id: string
   name: string
+  unlocked?: boolean
   file: File | null
   original: PDFDocument
   source: PDFDocument

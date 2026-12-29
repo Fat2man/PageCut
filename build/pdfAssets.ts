@@ -1,9 +1,38 @@
+import { buildSync } from 'esbuild'
 import fs from 'node:fs'
 import path from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 export function resources(root: string) {
-  const notices = [
+  const termsByVersion = new Map<string, string>()
+  // Resolve each dependency from its parent. The PDF libraries use different
+  // versions of pako, and nested packages may also bring their own tslib.
+  function include(name: string, parent = root, recursive = false) {
+    let dir = path.join(parent, 'node_modules', name)
+    while (!fs.existsSync(path.join(dir, 'package.json'))) {
+      if (parent === root || parent === path.dirname(parent)) throw Error('Missing package: ' + name)
+      parent = path.dirname(parent)
+      dir = path.join(parent, 'node_modules', name)
+    }
+    const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'))
+    const id = name + '@' + pkg.version
+    if (termsByVersion.has(id)) return
+    const files = fs.readdirSync(dir).filter((f) => /^(license|copyrightnotice|notice)\b/i.test(f))
+    if (!files.length) throw Error('Missing license: ' + id)
+    const texts = files.map((file) => fs.readFileSync(path.join(dir, file), 'utf8'))
+    if (name === 'pako') {
+      // pako's LICENSE covers MIT. Its bundled zlib carries an additional notice.
+      const source = fs.readFileSync(path.join(dir, 'lib/zlib/inflate.js'), 'utf8')
+      const notice = source.match(/^(?:\/\/[^\n]*\n)+/m)
+      if (!notice) throw Error('Missing zlib notice: ' + id)
+      texts.push(notice[0])
+    }
+    termsByVersion.set(id, texts.join('\n').replace(/[ \t]+$/gm, ''))
+    if (recursive) {
+      for (const dep of Object.keys(pkg.dependencies ?? {})) include(dep, dir, true)
+    }
+  }
+  for (const name of [
     'pdf-lib',
     'pako',
     'tslib',
@@ -17,16 +46,23 @@ export function resources(root: string) {
     '@vue/reactivity',
     '@vue/shared',
     'pinia'
-  ]
-    .map((name) => {
-      const dir = path.join(root, 'node_modules', name)
-      const file = fs.readdirSync(dir).find((f) => /^license/i.test(f))!
-      return name + '\n' + fs.readFileSync(path.join(dir, file), 'utf8')
-    })
-    .join('\n')
+  ])
+    include(name)
+  include('@libpdf/core', root, true)
+  const notices = Array.from(termsByVersion, ([id, text]) => id + '\n' + text).join('\n')
   // Pack each resource separately so the browser only inflates fonts and maps it needs.
   const pdfjs = path.join(root, 'node_modules/pdfjs-dist')
   const assets: Record<string, string> = {}
+  const worker = buildSync({
+    entryPoints: [path.join(root, 'src/core/pdf/password.worker.ts')],
+    platform: 'browser',
+    target: 'es2022',
+    format: 'iife',
+    bundle: true,
+    minify: true,
+    write: false
+  })
+  assets['password.js'] = gzipSync(worker.outputFiles[0].contents).toString('base64')
   const licenses = ['PageCut adapts the PDF.js worker to a classic worker for offline file:// use.']
   for (const folder of ['build', 'cmaps', 'standard_fonts', 'wasm']) {
     for (const name of fs.readdirSync(path.join(pdfjs, folder)).sort()) {

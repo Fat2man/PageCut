@@ -249,9 +249,15 @@ PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、�
 
 在 **图片转 PDF** 中整理图片顺序，或打开一份 PDF 选择票据页。选择 **票据合并打印**，设置每张 A4 放置 2、4 或 6 张票据及四周边距，生成打印预览。每张票据完整等比放入格子。可逐张预览、下载或打印。PDF 输入会渲染为图片，打印副本不保留文字层。超过 24 张 A4 时请下载再打印。
 
+### 设置打开密码与导出解密副本
+
+打开单份 PDF，选择 **设置打开密码**，输入并确认新密码，下载整份加密副本。打开受保护文件时输入已知密码。验证成功且有权移除保护后，可 **下载解密副本** 或继续编辑。常规编辑、合并和批量导出不继承打开密码。
+
+密码由本机的一次性 Worker 处理，不写入应用存储、模板、日志或报告。请自行保管密码。PageCut 不提供密码找回。
+
 ## 注意事项
 
-- 不支持加密文件。大型扫描件、长图和批量任务需要较多内存，建议分批处理。
+- 暂不支持证书加密等特殊保护方式。大型扫描件、长图和批量任务需要较多内存，建议分批处理。
 - 刷新或关闭页面会清除本次工作。浏览器允许本地存储时，语言偏好、主动保存的水印模板和合同归档模板会保留在本地。
 - 复制原始页面，不重新栅格化。书签、表单、跨页链接和数字签名可能失效。页面引用可能携带其他对象，请勿用于机密内容脱敏。
 - 组织管理的浏览器可能禁止本地 HTML 或下载，请使用允许此操作的设备。
@@ -283,7 +289,7 @@ PageCut/
 
 ## 开发
 
-PageCut Architecture 2.0 使用 Vue 3、TypeScript 严格模式、Pinia 和 Vite。pdf-lib 负责生成 PDF，PDF.js 负责预览和书签解析，fflate 负责本地 ZIP 打包。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
+PageCut Architecture 2.0 使用 Vue 3、TypeScript 严格模式、Pinia 和 Vite。pdf-lib 负责生成 PDF，PDF.js 负责预览和书签解析，fflate 负责本地 ZIP 打包，[LibPDF](https://libpdf.documenso.com/docs/api/pdf) 在本地 Worker 处理 PDF 密码。开发建议使用 Node.js 22.13 或更高版本。以下命令均在包含 `package.json` 的项目根目录执行。
 
 首次开发或 `package-lock.json` 变化后，按锁文件安装依赖。首次安装通常需要联网。
 
@@ -302,7 +308,7 @@ npm run test:browser
 
 - `npm test` 运行 [核心测试](tests/test.js) 和 [架构测试](tests/architecture.js)，验证页码、拆分、合并、状态隔离、调度、取消、重试和流程执行。测试不会更新 HTML，也不覆盖浏览器交互。
 - 用 `node --require tsx/cjs tests/benchmark.js` 测量离线成品的首屏、批量提取末页并打包的耗时和内存采样峰值。样本、口径和本轮结果见[开发与验证记录](docs/batch-development.md)。
-- `npm run build` 先执行类型检查，再通过 [Vite 单文件插件](build/singleFile.ts) 将 Logo、pdf-lib、PDF.js、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
+- `npm run build` 先执行类型检查，再通过 [Vite 单文件插件](build/singleFile.ts) 将 Logo、pdf-lib、PDF.js、LibPDF、fflate、业务脚本和开源许可嵌入页面模板。构建会覆盖 `dist/PageCut.html`，请在 `src/` 中修改界面和逻辑。
 - `npm run test:browser` 使用 Playwright 驱动本机 Chrome，断网打开构建后的 HTML。测试覆盖预览、提取、拆分、合并、删除与旋转、快捷选页、图片互转、水印和批量处理、中英文切换及语言偏好记忆，并重新读取实际下载的 PDF、图片与 ZIP。设置环境变量 `PAGECUT_BROWSER=msedge` 可切换至本机 Edge。
 
 预览资源、标准字体、字符映射和图像解码器按文件压缩嵌入，运行时按需解压。构建会将 PDF.js Worker 适配为经典 Worker，以支持直接打开本地 HTML。升级 PDF.js 后需重新验证断网预览与 Worker 释放。缩略图最多并发渲染两页，离开可视区域和预加载范围后释放画布。

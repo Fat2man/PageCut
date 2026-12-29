@@ -12,6 +12,7 @@
     "test:browser": "node --test tests/browser.js tests/tools.js tests/packages.js"
   },
   "dependencies": {
+    "@libpdf/core": "0.5.4",
     "fflate": "0.8.4",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "6.5.438",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@types/node": "22.20.8",
     "@vitejs/plugin-vue": "6.1.2",
+    "esbuild": "0.28.2",
     "playwright-core": "1.66.1",
     "prettier": "3.10.3",
     "tsx": "4.23.16",

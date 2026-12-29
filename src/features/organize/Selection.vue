@@ -144,6 +144,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
       <button type="button" id="officeReceipts" @click="ui.dialog = 'officeReceipts'">
         {{ t('officeReceipts') }}
       </button>
+      <button type="button" id="officeProtect" @click="ui.dialog = 'officeProtect'">
+        {{ t('officeProtect') }}
+      </button>
+      <button
+        v-if="docs.active.unlocked && !docs.active.history.length"
+        type="button"
+        id="downloadUnlocked"
+        style="grid-column: 1/-1"
+        @click="docs.output('whole')"
+      >
+        {{ t('unlockDownload') }}
+      </button>
       <button type="button" id="whole" :hidden="!docs.active.history.length" @click="docs.output('whole')">
         {{ t('whole') }}
       </button>

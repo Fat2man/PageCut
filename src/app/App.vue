@@ -18,6 +18,8 @@ import Crop from '@/features/office/Crop.vue'
 import Optimize from '@/features/office/Optimize.vue'
 import Sign from '@/features/office/Sign.vue'
 import Receipts from '@/features/office/Receipts.vue'
+import Unlock from '@/features/office/Unlock.vue'
+import Protect from '@/features/office/Protect.vue'
 import Watermark from '@/features/watermark/Watermark.vue'
 import logo from '@/assets/logo.svg?raw'
 import { launchers, type Launch } from '@/services/tools'
@@ -33,6 +35,7 @@ const docs = useDocuments(),
   editor = useEditor()
 
 const file = ref<HTMLInputElement>()
+const unlock = ref<InstanceType<typeof Unlock>>()
 const pictures = ref<InstanceType<typeof Pictures>>()
 const home = computed(() => !ui.photos && !docs.entries.length)
 const title = computed(() =>
@@ -70,7 +73,7 @@ async function open(files: File[], tool?: Launch) {
     if (files.every((f) => f.type.startsWith('image/'))) return pictures.value?.add(files)
     return ui.notify(t('mixedFiles'), true)
   }
-  if (!(await docs.add(files))) return
+  if (!(await docs.add(files, false, unlock.value?.ask))) return
   editor.splitting = tool === 'splitTab'
   editor.expanded = true
   if (tool === 'merge' && !docs.merging) ui.notify(t('mergeMore'))
@@ -211,5 +214,7 @@ onBeforeUnmount(() => {
   <Optimize v-if="ui.dialog === 'officeOptimize'" />
   <Sign v-if="ui.dialog === 'officeSign'" />
   <Receipts v-if="ui.dialog === 'officeReceipts'" />
+  <Unlock ref="unlock" />
+  <Protect v-if="ui.dialog === 'officeProtect'" />
   <Watermark v-if="ui.dialog === 'toStamp'" />
 </template>

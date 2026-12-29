@@ -1,28 +1,18 @@
-import { t } from '@/locales'
+import { unpack, assetURL } from './assets'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 type Session = { promise: Promise<PDFDocumentProxy>; destroy(): Promise<void> }
 type Renderer = (data: Uint8Array) => Session
 let renderer: Promise<Renderer> | undefined
 
 async function loadRenderer(): Promise<Renderer> {
-  const assets: Record<string, string> = JSON.parse(document.getElementById('assets')!.textContent!)
-  async function unpack(name: string) {
-    if (!Object.hasOwn(assets, name)) throw Error(t('resource'))
-    const bytes = Uint8Array.from(atob(assets[name]), (c) => c.charCodeAt(0))
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-    return new Uint8Array(await new Response(stream).arrayBuffer())
-  }
-  async function scriptURL(name: string) {
-    return URL.createObjectURL(new Blob([await unpack(name)], { type: 'text/javascript' }))
-  }
-  const url = await scriptURL('pdf.min.mjs')
+  const url = await assetURL('pdf.min.mjs')
   let pdf: typeof import('pdfjs-dist')
   try {
     pdf = await import(/* @vite-ignore */ url)
   } finally {
     URL.revokeObjectURL(url)
   }
-  const workerURL = await scriptURL('pdf.worker.min.mjs')
+  const workerURL = await assetURL('pdf.worker.min.mjs')
   class BinaryDataFactory {
     fetch({ filename }: { filename: string }) {
       return unpack(filename)
