@@ -6,7 +6,9 @@ export type PageRef = { index: number; angle: number }
 export interface EditStep {
   pages: PageRef[]
   range: string
+  afterRange: string
   origin?: number
+  destination?: number
 }
 export interface DocumentEntry {
   id: string
@@ -16,6 +18,7 @@ export interface DocumentEntry {
   source: PDFDocument
   total: number
   history: EditStep[]
+  future: EditStep[]
   range: string
   indices: number[]
   error: string
@@ -34,6 +37,7 @@ export function createEntry(source: PDFDocument, file: File | null, range: strin
     source,
     original: source,
     history: [],
+    future: [],
     range,
     ...parseRange(range, total)
   }

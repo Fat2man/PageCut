@@ -25,20 +25,28 @@ export function pageMovePlan(total: number, moving: number[], gap: number) {
 }
 
 export type Move = { order: number[]; start: number; origin: number; focus: boolean; count: number }
-export type EditAction = 'delete' | 'undo' | -90 | 90 | Move
+export type EditAction = 'delete' | 'undo' | 'redo' | -90 | 90 | Move
 
 // Materialize from the original document so undo never depends on a previous serialized copy.
 export async function applyEdit(entry: DocumentEntry, action: EditAction): Promise<DocumentEntry> {
   const selected = new Set(entry.indices)
   if (action === 'delete' && selected.size === entry.total) throw Error(t('keepOne'))
+  // 两个栈保存页面描述和操作前后的选区，不复制 PDF 字节。仅成功的编辑才提交新栈。
   const history = entry.history.slice()
+  const future = action === 'undo' || action === 'redo' ? entry.future.slice() : []
   const previous =
     history.at(-1)?.pages ?? entry.original.getPageIndices().map((index) => ({ index, angle: 0 }))
   let range = entry.range
   if (action === 'undo') {
     const step = history.pop()
     if (!step) return entry
+    future.push(step)
     range = step.range
+  } else if (action === 'redo') {
+    const step = future.pop()
+    if (!step) return entry
+    history.push(step)
+    range = step.afterRange
   } else if (typeof action === 'object') {
     const { order, origin } = action
     if (
@@ -47,8 +55,15 @@ export async function applyEdit(entry: DocumentEntry, action: EditAction): Promi
       order.some((i) => !Number.isInteger(i) || !previous[i])
     )
       throw Error(t('invalidOrder'))
-    history.push({ pages: order.map((i) => previous[i]), range, origin })
-    range = formatPages(order.flatMap((index, i) => (selected.has(index) ? [i] : [])))
+    const afterRange = formatPages(order.flatMap((index, i) => (selected.has(index) ? [i] : [])))
+    history.push({
+      pages: order.map((i) => previous[i]),
+      range,
+      afterRange,
+      origin,
+      destination: action.start
+    })
+    range = afterRange
   } else {
     const pages =
       action === 'delete'
@@ -56,8 +71,9 @@ export async function applyEdit(entry: DocumentEntry, action: EditAction): Promi
         : previous.map((item, i) =>
             selected.has(i) ? { index: item.index, angle: item.angle + action } : item
           )
-    history.push({ pages, range })
-    if (action === 'delete') range = ''
+    const afterRange = action === 'delete' ? '' : range
+    history.push({ pages, range, afterRange })
+    range = afterRange
   }
   const plan = history.at(-1)?.pages
   let source = entry.original
@@ -74,5 +90,5 @@ export async function applyEdit(entry: DocumentEntry, action: EditAction): Promi
     })
   }
   const total = source.getPageCount()
-  return { ...entry, source, total, history, range, ...parseRange(range, total) }
+  return { ...entry, source, total, history, future, range, ...parseRange(range, total) }
 }

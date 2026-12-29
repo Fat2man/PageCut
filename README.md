@@ -168,6 +168,10 @@ Use the theme menu in the top bar to choose Light, Dark, or System (default). Pr
 
 Resize thumbnails from 70% to 200% using the slider, zoom buttons, or Ctrl / ⌘ + wheel inside the preview. The browser remembers this preference when possible. Zoom an enlarged page up to 400%, drag to pan, and double-click or press Fit to reset.
 
+### Undo and redo
+
+In the single-document editor, use Ctrl + Z to undo and Ctrl + Y or Ctrl + Shift + Z to redo. Ctrl + A selects all pages. Delete removes the selection. On macOS use ⌘ instead of Ctrl. A new edit clears redo history. Form controls keep their native shortcuts.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { t } from '@/locales'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useDocuments } from '@/stores/documents'
 import { useSettings } from '@/stores/settings'
+import { useTaskStore } from '@/stores/task'
 import { useEditor } from '@/stores/editor'
 
 const docs = useDocuments(),
@@ -15,6 +16,42 @@ function change(e: Event) {
   editor.anchor = null
   docs.select(docs.active, (e.target as HTMLInputElement).value)
 }
+const tasks = useTaskStore()
+function shortcut(e: KeyboardEvent) {
+  if (
+    e.defaultPrevented ||
+    e.isComposing ||
+    e.altKey ||
+    tasks.busy ||
+    editor.splitting ||
+    ui.dialog ||
+    document.querySelector('dialog[open]') ||
+    document.body.classList.contains('moving')
+  )
+    return
+  if (
+    e.target instanceof HTMLElement &&
+    (e.target.isContentEditable || e.target.closest('input,select,textarea'))
+  )
+    return
+  const key = e.key.toLowerCase()
+  const command = e.ctrlKey || e.metaKey
+  if (command && (key === 'z' || key === 'y')) {
+    e.preventDefault()
+    const redo = key === 'y' || e.shiftKey
+    if (!e.repeat && (redo ? docs.active.future : docs.active.history).length)
+      docs.edit(redo ? 'redo' : 'undo')
+  } else if (command && !e.shiftKey && key === 'a') {
+    e.preventDefault()
+    editor.anchor = null
+    docs.quick('all')
+  } else if (!command && !e.shiftKey && key === 'delete' && count.value && !e.repeat) {
+    e.preventDefault()
+    docs.edit('delete')
+  }
+}
+onMounted(() => window.addEventListener('keydown', shortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
 </script>
 
 <template>
@@ -48,13 +85,35 @@ function change(e: Event) {
         <svg viewBox="0 0 24 24"><path d="M21 4v6h-6M21 10a9 9 0 1 0-2 8" /></svg>
         {{ t('right') }}
       </button>
-      <button type="button" id="removePages" :disabled="!count" @click="docs.edit('delete')">
+      <button
+        type="button"
+        id="removePages"
+        style="grid-column: 1/-1"
+        :disabled="!count"
+        @click="docs.edit('delete')"
+      >
         <svg viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" /></svg>
         {{ t('removePages') }}
       </button>
-      <button type="button" id="undoEdit" :disabled="!docs.active.history.length" @click="docs.edit('undo')">
+      <button
+        type="button"
+        id="undoEdit"
+        aria-keyshortcuts="Control+z Meta+z"
+        :disabled="!docs.active.history.length"
+        @click="docs.edit('undo')"
+      >
         <svg viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M3 10h11a6 6 0 0 1 0 12h-2" /></svg>
         {{ t('undo') }}
+      </button>
+      <button
+        type="button"
+        id="redoEdit"
+        aria-keyshortcuts="Control+y Control+Shift+z Meta+Shift+z"
+        :disabled="!docs.active.future.length"
+        @click="docs.edit('redo')"
+      >
+        <svg viewBox="0 0 24 24"><path d="m16 5 5 5-5 5M21 10H10a6 6 0 0 0 0 12h2" /></svg>
+        {{ t('redo') }}
       </button>
       <button type="button" id="toImages" @click="ui.dialog = 'toImages'">
         <svg viewBox="0 0 24 24">

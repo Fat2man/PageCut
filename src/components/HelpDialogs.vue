@@ -23,6 +23,12 @@ function close() {
         +
         <kbd>O</kbd>
       </dd>
+      <dt>{{ t('undo') }} / {{ t('redo') }}</dt>
+      <dd>Ctrl + Z / Ctrl + Y</dd>
+      <dt>{{ t('redo') }}</dt>
+      <dd>Ctrl + Shift + Z</dd>
+      <dt>{{ t('all') }} / {{ t('removePages') }}</dt>
+      <dd>Ctrl + A / Delete</dd>
       <dt>{{ t('selectSpan') }}</dt>
       <dd>
         <kbd>Shift</kbd>

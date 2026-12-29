@@ -39,7 +39,7 @@ test('任务互斥，取消清理结束后才可重入，过期进度不覆盖�
     ctx.step('current')
     old.step('previous')
     old.progress(8, 9)
-    assert.equal(tasks.state.step,'current')
+    assert.equal(tasks.state.step, 'current')
     assert.equal(tasks.state.completed, 1)
   })
   assert.equal(tasks.state.phase, 'done')
@@ -171,32 +171,65 @@ test('队列隔离失败，按原下标重试，取消后不再调度', async ()
 
 test('中英文语言包键与插值参数一致，浏览器识别与显式偏好优先级稳定', () => {
   const { languages, detectLocale } = require('../src/locales/index.ts')
-  const en = languages['en-US'], zh = languages['zh-CN']
-  const fields = text => (text.match(/\{\w+\}/g) ?? []).sort()
-  assert.deepEqual(Object.keys(zh).sort(),Object.keys(en).sort())
+  const en = languages['en-US'],
+    zh = languages['zh-CN']
+  const fields = (text) => (text.match(/\{\w+\}/g) ?? []).sort()
+  assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort())
   for (const key of Object.keys(zh)) {
-    assert.deepEqual(fields(zh[key]),fields(en[key]),key)
-    assert.doesNotMatch(en[key], /\p{Script=Han}/u,key)
+    assert.deepEqual(fields(zh[key]), fields(en[key]), key)
+    assert.doesNotMatch(en[key], /\p{Script=Han}/u, key)
   }
-  assert.equal(detectLocale(null,'zh-Hans'),'zh-CN')
-  assert.equal(detectLocale(null,'de-DE'),'en-US')
-  assert.equal(detectLocale('invalid','en-GB'),'en-US')
-  assert.equal(detectLocale('en-US','zh-CN'),'en-US')
-  assert.equal(detectLocale('zh-CN','en-US'),'zh-CN')
+  assert.equal(detectLocale(null, 'zh-Hans'), 'zh-CN')
+  assert.equal(detectLocale(null, 'de-DE'), 'en-US')
+  assert.equal(detectLocale('invalid', 'en-GB'), 'en-US')
+  assert.equal(detectLocale('en-US', 'zh-CN'), 'en-US')
+  assert.equal(detectLocale('zh-CN', 'en-US'), 'zh-CN')
 })
 
 test('批量已有选页为空时单项失败，流程内部进度不会覆盖文件计数', async () => {
   const entry = await fixture()
   const task = new TaskManager()
-  await assert.rejects(task.run('batch', ctx =>
-    batchFile({...entry,indices:[]},0,{action:'extract',rule:'current',prefix:''},ctx)
-  ),/页面|选/)
+  await assert.rejects(
+    task.run('batch', (ctx) =>
+      batchFile({ ...entry, indices: [] }, 0, { action: 'extract', rule: 'current', prefix: '' }, ctx)
+    ),
+    /页面|选/
+  )
   const { pipelineBytes } = require('../src/features/workflow/pipeline.ts')
-  const bytes = await task.run('batch', async ctx => {
+  const bytes = await task.run('batch', async (ctx) => {
     ctx.progress(2, 7)
-    return pipelineBytes(entry, [{ tool:'extract', range:'2,3' },{ tool:'extract', range:'2' }],ctx)
+    return pipelineBytes(
+      entry,
+      [
+        { tool: 'extract', range: '2,3' },
+        { tool: 'extract', range: '2' }
+      ],
+      ctx
+    )
   })
-  assert.equal(task.state.completed,2)
-  assert.equal(task.state.total,7)
-  assert.equal((await PDFDocument.load(bytes)).getPage(0).getWidth(),303)
+  assert.equal(task.state.completed, 2)
+  assert.equal(task.state.total, 7)
+  assert.equal((await PDFDocument.load(bytes)).getPage(0).getWidth(), 303)
+})
+
+test('排序旋转删除逐步重做恢复选区与原始页引用', async () => {
+  const base = await fixture()
+  const move = await applyEdit(base, { order: [1, 0, 3, 2], start: 1, origin: 0, count: 1, focus: false })
+  const rotate = await applyEdit(move, 90)
+  const remove = await applyEdit(rotate, 'delete')
+  let current = remove
+  for (const expected of [rotate, move, base]) {
+    current = await applyEdit(current, 'undo')
+    assert.deepEqual(current.indices, expected.indices)
+  }
+  for (const expected of [move, rotate, remove]) {
+    current = await applyEdit(current, 'redo')
+    assert.deepEqual(current.indices, expected.indices)
+    assert.deepEqual(
+      current.source.getPages().map((p) => [p.getWidth(), p.getRotation().angle]),
+      expected.source.getPages().map((p) => [p.getWidth(), p.getRotation().angle])
+    )
+  }
+  const branch = await applyEdit(await applyEdit(current, 'undo'), -90)
+  assert.equal(branch.future.length, 0)
 })

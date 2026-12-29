@@ -108,7 +108,12 @@ export const useDocuments = defineStore('documents', () => {
     const entry = active.value
     if (tasks.busy || !entry || merging.value) return
     const editor = useEditor()
-    const restore = action === 'undo' ? entry.history.at(-1)?.origin : undefined
+    const restore =
+      action === 'undo'
+        ? entry.history.at(-1)?.origin
+        : action === 'redo'
+          ? entry.future.at(-1)?.destination
+          : undefined
     try {
       const result = await tasks.run('edit', () => tools.organize.execute(entry, action))
       editor.restorePage = restore

@@ -11,6 +11,7 @@ export const enUS = {
   fitWindow: 'Fit to window',
   thumbScale: 'Thumbnail size',
   imageScale: 'Page zoom',
+  redo: 'Redo',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',
