@@ -119,6 +119,18 @@ export const enUS = {
   inkMove:
     'Click or drag to position. Use arrow keys for fine adjustments. Selected pages use the same relative position.',
   inkFileError: 'Choose a valid PNG, JPEG or WebP signature image.',
+  cardTitle: 'ID card layout',
+  cardNeed: 'Add exactly two images, front first.',
+  cardFront: 'Front',
+  cardBack: 'Back',
+  cardWidth: 'Width',
+  cardX: 'Left',
+  cardY: 'Top',
+  cardPurpose: 'Purpose watermark (optional)',
+  cardHelp:
+    'Units are millimeters. Images keep their proportions. Trim photo backgrounds first and print on A4 at actual size (100%).',
+  cardInvalid: 'Check the dimensions and positions. Both sides must fit on A4 without overlapping.',
+  cardWait: 'Preparing preview…',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from '@/locales'
 import { computed, ref, shallowRef, reactive, onBeforeUnmount } from 'vue'
+import CardLayout from './CardLayout.vue'
 import type { Layout } from '@/core/image/compose'
 import { tools } from '@/services/tools'
 import { message } from '@/core/task/manager'
@@ -17,6 +18,7 @@ interface Photo {
   file: File
   url: string
 }
+const card = ref(false)
 const photos = shallowRef<Photo[]>([])
 const layout = reactive<Layout>({ paper: 'A4', direction: 'auto', fit: 'contain', perPage: 1, margin: 10 })
 const native = computed(() => layout.paper === 'native')
@@ -115,6 +117,7 @@ defineExpose({ choose, add, clear })
     accept="image/png,image/jpeg,image/webp"
     hidden
   />
+  <CardLayout v-if="card" :files="photos.map((p) => p.file)" @close="card = false" />
   <section
     id="pictures"
     :hidden="!ui.photos"
@@ -126,6 +129,9 @@ defineExpose({ choose, add, clear })
     <div class="row">
       <strong id="photoCount">{{ t('photoCount', { images: photos.length, count }) }}</strong>
       <div class="bar">
+        <button id="cardLayout" :disabled="photos.length !== 2" :title="t('cardNeed')" @click="card = true">
+          {{ t('cardTitle') }}
+        </button>
         <button id="morePhotos" @click="choose">{{ t('moreImages') }}</button>
         <button id="leavePhotos" @click="clear">{{ t('returnHome') }}</button>
       </div>

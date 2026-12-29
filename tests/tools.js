@@ -1005,3 +1005,55 @@ test('手写签名可绘制和清空，图片签名按预览中心放置在旋�
   assert.ok(Math.abs(rotation[0]) < 1e-6 && rotation[1] === 1 && rotation[2] === -1)
   assert.ok(Math.abs(scale[0]-68) < 1 && Math.abs(scale[3]-34) < 1)
 })
+
+function placedImages(page) {
+  const { PDFName, decodePDFRawStream } = require('pdf-lib')
+  const images = page.node.Resources().lookup(PDFName.of('XObject'))
+  const contents = page.node.Contents()
+  const ops = contents.asArray().map((_,j) =>
+    Buffer.from(decodePDFRawStream(contents.lookup(j)).decode()).toString()
+  ).join('\n')
+  const matrices = []
+  const placed = []
+  for (const line of ops.split('\n')) {
+    if (line.endsWith(' cm')) matrices.push(line.split(' ').map(Number))
+    if (!line.endsWith(' Do')) continue
+    const [position,,scale] = matrices.splice(-4)
+    const image = images.lookup(PDFName.of(line.slice(1,-3)))
+    placed.push({x:position[4],y:position[5],w:scale[0],h:scale[3],image})
+  }
+  return placed
+}
+
+test('身份证正反面按独立毫米坐标排到一页 A4，保留分辨率并阻止越界', async t => {
+  const { PDFName } = require('pdf-lib')
+  const p = await open(t)
+  const image = await photo(p,856,540)
+  await p.setInputFiles('#images', [{...image,name:'虚构正面.png'},{...image,name:'虚构反面.png'}])
+  await p.click('#cardLayout')
+  await p.waitForSelector('#cardPreview')
+  for (const i of [0,1]) assert.equal(Number(await p.inputValue('#cardWidth'+i)),85.6)
+  await p.fill('#cardX0', '160')
+  assert.ok(await p.isDisabled('#cardSave'))
+  await p.fill('#cardX0', '25')
+  await p.fill('#cardY0', '40')
+  await p.fill('#cardWidth1', '75')
+  await p.fill('#cardX1', '70')
+  await p.fill('#cardY1', '150')
+  await p.fill('#cardPurpose', '仅限虚构样本排版测试')
+  const pdf = await PDFDocument.load(await download(p,'#cardSave'))
+  assert.equal(pdf.getPageCount(),1)
+  const page = pdf.getPage(0)
+  const mm = 72 / 25.4
+  assert.ok(Math.abs(page.getWidth()/mm - 210) < .01 && Math.abs(page.getHeight()/mm - 297) < .01)
+  const placed = placedImages(page)
+  assert.equal(placed.length,2)
+  for (const [i,{x,y,w,h,image}] of placed.entries()) {
+    assert.equal(image.dict.lookup(PDFName.of('Width')).asNumber(),856)
+    assert.equal(image.dict.lookup(PDFName.of('Height')).asNumber(),540)
+    assert.ok(Math.abs(x/mm - [25,70][i]) < .01)
+    assert.ok(Math.abs((page.getHeight()-y-h)/mm - [40,150][i]) < .01)
+    assert.ok(Math.abs(w/mm - [85.6,75][i]) < .01)
+    assert.ok(Math.abs(h - w*540/856) < .1)
+  }
+})

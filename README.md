@@ -212,6 +212,10 @@ Choose **Compress PDF**, then High, Balanced or Small. **Compress and compare** 
 
 Select **Add signature** to draw or import a PNG, JPEG or WebP. Choose pages, click or drag on the preview, fine-tune with the arrow keys and adjust the width. Placement follows the visible orientation of each selected page. Signature artwork is discarded on close. **A visual mark cannot authenticate the signer or verify document integrity.**
 
+### ID card layout
+
+In **Images to PDF**, add two tightly cropped images, front first. Open **ID card layout** and adjust each side's left, top and width in millimeters. Width defaults to 85.6 mm. Both sides retain their aspect ratios. Optionally add a purpose watermark to both images. Check the preview, download one A4 page and print a test copy at actual size (100%).
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

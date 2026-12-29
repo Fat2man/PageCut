@@ -1,3 +1,4 @@
+import { composeCard } from '@/core/image/card'
 import { signPages } from '@/core/pdf/sign'
 import { optimizePDF } from '@/core/pdf/compress'
 import { cropPages } from '@/core/pdf/crop'
@@ -16,6 +17,7 @@ import { compress } from '@/core/pdf/compress'
 
 // 保留每个执行器的具体签名。单文件和多文件工具不能互换输入。
 export const tools = {
+  composeCard: { execute: composeCard, batch: false, workflow: false },
   signPages: { execute: signPages, batch: false, workflow: false },
   optimizePDF: { execute: optimizePDF, batch: false, workflow: false },
   cropPages: { execute: cropPages, batch: false, workflow: false },
