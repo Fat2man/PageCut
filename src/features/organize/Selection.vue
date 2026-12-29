@@ -140,6 +140,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
       <button type="button" id="officeOptimize" @click="ui.dialog = 'officeOptimize'">
         {{ t('officeOptimize') }}
       </button>
+      <button type="button" id="officeSign" @click="ui.dialog = 'officeSign'">{{ t('officeSign') }}</button>
       <button type="button" id="whole" :hidden="!docs.active.history.length" @click="docs.output('whole')">
         {{ t('whole') }}
       </button>

@@ -208,6 +208,10 @@ Drag on the preview to keep a rectangle, or enter the percentage to remove from 
 
 Choose **Compress PDF**, then High, Balanced or Small. **Compress and compare** shows file sizes, savings and side-by-side previews of the same page. Compatible scans use lossy JPEG compression. Text layers are retained. Masks and special color spaces may be skipped. If the full output grows, the input is used. Batch compression still uses lossless object streams only.
 
+### Add signature
+
+Select **Add signature** to draw or import a PNG, JPEG or WebP. Choose pages, click or drag on the preview, fine-tune with the arrow keys and adjust the width. Placement follows the visible orientation of each selected page. Signature artwork is discarded on close. **A visual mark cannot authenticate the signer or verify document integrity.**
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

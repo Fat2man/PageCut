@@ -16,6 +16,7 @@ import TextExtract from '@/features/office/TextExtract.vue'
 import Blanks from '@/features/office/Blanks.vue'
 import Crop from '@/features/office/Crop.vue'
 import Optimize from '@/features/office/Optimize.vue'
+import Sign from '@/features/office/Sign.vue'
 import Watermark from '@/features/watermark/Watermark.vue'
 import logo from '@/assets/logo.svg?raw'
 import { launchers, type Launch } from '@/services/tools'
@@ -207,5 +208,6 @@ onBeforeUnmount(() => {
   <Blanks v-if="ui.dialog === 'officeBlanks'" />
   <Crop v-if="ui.dialog === 'officeCrop'" />
   <Optimize v-if="ui.dialog === 'officeOptimize'" />
+  <Sign v-if="ui.dialog === 'officeSign'" />
   <Watermark v-if="ui.dialog === 'toStamp'" />
 </template>

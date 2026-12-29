@@ -108,6 +108,17 @@ export const enUS = {
   optKeep: 'No reduction. The download keeps the input file.',
   optOriginal: 'Download original',
   optReview: 'Compare previews',
+  officeSign: 'Add signature',
+  inkDraw: 'Draw signature',
+  inkClear: 'Clear strokes',
+  inkImage: 'Signature image',
+  inkType: 'Signature source',
+  inkWidth: 'Width (%)',
+  inkInfo:
+    'Adds a visual signature only. It cannot verify identity or document integrity. The signature is discarded on close.',
+  inkMove:
+    'Click or drag to position. Use arrow keys for fine adjustments. Selected pages use the same relative position.',
+  inkFileError: 'Choose a valid PNG, JPEG or WebP signature image.',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',
