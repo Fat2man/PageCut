@@ -1,4 +1,8 @@
 export const zhCN = {
+  theme: '主题',
+  system: '跟随系统',
+  light: '浅色',
+  dark: '深色',
   language: '语言',
   description: '在浏览器本地提取、拆分、合并和整理 PDF，支持图片互转、水印和批量处理。',
   homeTitle: '本地 PDF 工具箱',

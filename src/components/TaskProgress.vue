@@ -43,11 +43,11 @@ onUnmounted(() => clearInterval(timer))
   position: sticky;
   bottom: 0;
   z-index: 1;
-  background: #f1f8f5;
+  background: var(--soft);
   padding: 12px 14px;
   margin: 12px 0;
   border-radius: 10px;
-  color: #155f51;
+  color: var(--green);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
@@ -59,7 +59,7 @@ onUnmounted(() => clearInterval(timer))
 }
 .taskFile {
   margin-top: 4px;
-  color: #445b56;
+  color: var(--muted);
 }
 .taskProgress progress {
   width: 100%;

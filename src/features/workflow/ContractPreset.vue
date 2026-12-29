@@ -105,7 +105,7 @@ async function preview() {
   align-items: center;
   margin: 12px 0;
   padding: 12px;
-  background: #f1f8f5;
+  background: var(--soft);
   font-size: 14px;
   overflow-wrap: anywhere;
 }

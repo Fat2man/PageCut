@@ -6,7 +6,7 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: #f3f6f7;
+  background: var(--background);
   color: var(--ink);
   font:
     15px/1.55 'Segoe UI Variable',
@@ -34,7 +34,7 @@ small {
 }
 button {
   border-radius: 8px;
-  color: #41555b;
+  color: var(--control);
   font-weight: 500;
   transition:
     background-color 0.16s,
@@ -44,7 +44,7 @@ button {
     box-shadow 0.16s;
 }
 button:hover:enabled {
-  background: #edf3f2;
+  background: var(--hover);
   color: var(--green);
 }
 button:active:enabled {
@@ -54,7 +54,7 @@ button:disabled {
   opacity: 0.45;
 }
 :focus-visible {
-  outline: 3px solid #38ae98;
+  outline: 3px solid var(--green);
   outline-offset: 3px;
 }
 button svg,
@@ -71,7 +71,7 @@ footer svg {
   top: 8px;
   padding: 10px;
   border-radius: 6px;
-  background: white;
+  background: var(--surface);
   transform: translateY(-150%);
 }
 .skip:focus {
@@ -86,7 +86,7 @@ footer {
   margin: 0;
 }
 header {
-  background: #fff;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .topbar,
@@ -120,7 +120,7 @@ body:has(.editing) :is(.topbar, .footbar) {
     Arial,
     sans-serif;
   letter-spacing: -1.2px;
-  color: #142b30;
+  color: var(--ink);
   gap: 10px;
 }
 .brand svg {
@@ -174,7 +174,7 @@ body:has(.editing) #home {
 .local {
   font-weight: 500;
   gap: 9px;
-  color: #46645f;
+  color: var(--control);
   font-size: 13px;
 }
 .local i {
@@ -182,7 +182,7 @@ body:has(.editing) #home {
   height: 7px;
   border-radius: 50%;
   background: #18a779;
-  box-shadow: 0 0 0 4px #e5f7ef;
+  box-shadow: 0 0 0 4px var(--soft);
 }
 #keys svg {
   width: 21px;
@@ -204,7 +204,7 @@ footer {
   border: none;
 }
 .footbar {
-  border-top: 1px solid #dce4e6;
+  border-top: 1px solid var(--line);
   justify-content: space-between;
   padding: 14px 0 18px;
 }
@@ -366,7 +366,7 @@ footer {
   letter-spacing: -0.3px;
 }
 #views {
-  background: #e5ebed;
+  background: var(--canvas);
   padding: 3px;
   border-radius: 9px;
   gap: 2px;
@@ -374,12 +374,12 @@ footer {
 #views button {
   padding: 6px 10px;
   border-radius: 6px;
-  color: #63777f;
+  color: var(--muted);
 }
 #views [aria-pressed='true'] {
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 4px #102a3121;
-  color: #126e60;
+  color: var(--green);
 }
 #catalog {
   display: grid;
@@ -390,8 +390,8 @@ footer {
   --tone: #087d69;
   --wash: #ddf6eb;
   --tint: #effcf6;
-  background: white;
-  border: 1px solid #dee6e7;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 15px;
   display: flex;
   align-items: flex-start;
@@ -448,7 +448,7 @@ footer {
 .toolLabel small {
   font-size: 14px;
   font-weight: 400;
-  color: #65767f;
+  color: var(--muted);
 }
 .toolArrow {
   position: absolute;
@@ -461,7 +461,7 @@ footer {
 }
 .tool:hover:enabled,
 .tool:focus-visible {
-  background: white;
+  background: var(--surface);
   border-color: #a0c8be;
   box-shadow: 0 9px 24px #0b483d10;
   transform: translateY(-2px);
@@ -538,12 +538,12 @@ dialog {
   min-width: 0;
 }
 .fileType {
-  color: #b8483a;
+  color: var(--danger);
   letter-spacing: 0.2px;
   font-weight: 700;
   font-size: 11px;
   border: 1px solid #f9d6cc;
-  background: #fff1ec;
+  background: var(--alert);
   display: grid;
   place-items: center;
   width: 36px;
@@ -564,18 +564,18 @@ dialog {
 #batchButton,
 #change {
   padding: 8px 13px;
-  background: white;
-  border: 1px solid #dbe4e5;
-  color: #40575b;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--control);
   font-weight: 500;
 }
 #fileHeader button:hover,
 #inspect:hover {
-  background: #eff7f5;
+  background: var(--hover);
   border-color: #add4ca;
 }
 #add {
-  color: #096550;
+  color: var(--green);
 }
 #merge {
   padding: 0 22px;
@@ -622,16 +622,16 @@ dialog {
 #jump button,
 #quick button,
 #viewer button {
-  color: #354f55;
-  background: #f4f7f8;
+  color: var(--control);
+  background: var(--subtle);
   border: 1px solid var(--line);
 }
 #quick button:hover,
 #jump button:hover,
 #viewer button:hover {
-  color: #075b4d;
-  background: #e9f6f1;
-  border-color: #a3cbbf;
+  color: var(--green);
+  background: var(--hover);
+  border-color: var(--edge);
 }
 #quick button {
   font-size: 13px;
@@ -647,15 +647,15 @@ dialog {
 #grid {
   --column: 136px;
   grid-template-columns: repeat(auto-fill, minmax(var(--column), 1fr));
-  background: #edf1f3;
+  background: var(--canvas);
   padding: 18px;
   gap: 18px 14px;
-  border-color: #dce4e7;
+  border-color: var(--line);
   max-height: clamp(352px, calc(100dvh - 360px), 900px);
   scrollbar-color: #c2d0d2 transparent;
 }
 .sheet {
-  border-color: #dbe4e5;
+  border-color: var(--line);
   border-radius: 6px;
   box-shadow: 0 2px 5px #132e360e;
 }
@@ -669,20 +669,20 @@ dialog {
   transform: none;
 }
 .thumb:hover:enabled {
-  background: #e0ebe9;
+  background: var(--hover);
 }
 .thumb[aria-pressed='true']:hover:enabled {
   background: #106b58;
   color: white;
 }
 .pageGrip:hover:enabled {
-  color: #096550;
-  background: #e5f4ee;
+  color: var(--green);
+  background: var(--soft);
 }
 #tasks {
   display: flex;
   gap: 4px;
-  background: #eaf0f1;
+  background: var(--canvas);
   padding: 4px;
   margin: 0 0 22px;
   border-radius: 10px;
@@ -695,9 +695,9 @@ dialog {
   border: none;
 }
 #tasks button[aria-pressed='true'] {
-  background: white;
+  background: var(--surface);
   box-shadow: 0 1px 4px #0b394816;
-  color: #0b705e;
+  color: var(--green);
 }
 #form {
   display: flex;
@@ -724,7 +724,7 @@ input:not([type='checkbox']),
 #mode,
 #splitFields :is(input, select),
 .fields :is(input, select) {
-  border-color: #cad7d9;
+  border-color: var(--edge);
   border-radius: 8px;
   font-family: inherit;
   color: var(--ink);
@@ -748,12 +748,12 @@ input:not([type='checkbox']),
   grid-column: 1/-1;
   margin: 10px 0 0;
   padding: 12px;
-  background: #e4f4ef;
+  background: var(--soft);
   color: var(--green);
-  border-color: #c5e5da;
+  border-color: var(--edge);
 }
 #editPages #whole:hover {
-  background: #d2eee5;
+  background: var(--hover);
 }
 .main,
 #mergeSave,
@@ -762,7 +762,7 @@ input:not([type='checkbox']),
 .bar .main,
 .panel .main {
   border-radius: 9px;
-  background: var(--green);
+  background: var(--solid);
   color: white;
   font-size: 15px;
   font-weight: 600;
@@ -875,7 +875,7 @@ dialog h2:not(:first-child) {
 }
 #tips {
   font-size: 14px;
-  color: #40585c;
+  color: var(--control);
   margin-top: 14px;
 }
 #tips h2 {
@@ -902,8 +902,8 @@ kbd {
   padding: 3px 6px;
   border: 1px solid var(--line);
   border-radius: 5px;
-  background: #f2f6f6;
-  box-shadow: 0 1px 0 #cbd6d6;
+  background: var(--subtle);
+  box-shadow: 0 1px 0 var(--line);
 }
 #leave p {
   margin: 14px 0 20px;
@@ -1260,7 +1260,7 @@ body:has(main [inert]:is(#start, #edit, #pictures):not([hidden])) header::after 
   position: relative;
   display: flex;
   align-items: center;
-  color: #41555b;
+  color: var(--control);
   flex: none;
 }
 .languagePicker select {
@@ -1276,7 +1276,7 @@ body:has(main [inert]:is(#start, #edit, #pictures):not([hidden])) header::after 
   border-radius: 8px;
 }
 .languagePicker select:hover {
-  background: #edf3f2;
+  background: var(--hover);
 }
 #imageField {
   position: relative;
@@ -1348,8 +1348,8 @@ body:has(main [inert]:is(#start, #edit, #pictures):not([hidden])) header::after 
 :lang(en) .originalPage {
   bottom: 33px;
   left: 5px;
-  background: #eaf5f1;
-  color: #106b58;
+  background: var(--soft);
+  color: var(--green);
   padding: 0 4px;
   border-radius: 4px;
 }
@@ -1457,5 +1457,88 @@ body:has(main [inert]:is(#start, #edit, #pictures):not([hidden])) header::after 
   }
   :lang(en) #tasks svg {
     display: none;
+  }
+}
+/* Document content keeps its own color space in both themes. */
+:is(.sheet, #large, #stampView, .contractPreset) canvas,
+#photos img {
+  color-scheme: light;
+}
+.zoom,
+.zoom:hover:enabled {
+  color: #31584e;
+}
+:root[data-theme='dark'] .toolIcon {
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  color: var(--green);
+}
+:root[data-theme='dark'] .blue .toolIcon {
+  color: #9abeff;
+}
+:root[data-theme='dark'] .orange .toolIcon {
+  color: #ffba87;
+}
+:root[data-theme='dark'] .iris .toolIcon {
+  color: #cab7ff;
+}
+:root[data-theme='dark'] dialog::backdrop {
+  background: #0009;
+}
+:root[data-theme='dark'] .fileType {
+  border-color: #82493f;
+}
+:root[data-theme='dark'] #drop {
+  outline: 1px solid #40776d;
+}
+:root[data-theme='dark'] #views button[aria-pressed='true'] {
+  color: var(--green);
+}
+:root[data-theme='dark'] #grid {
+  scrollbar-color: var(--edge) transparent;
+}
+.themePicker {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 34px;
+  height: 36px;
+  border-radius: 8px;
+  flex: none;
+  color: var(--control);
+}
+.themePicker:hover {
+  background: var(--hover);
+}
+:root[data-theme='dark'] input:not([type='checkbox'],[type='range'],[type='color']) {
+  background: var(--subtle);
+}
+:root[data-theme='dark'] input::placeholder {
+  color: var(--muted);
+}
+.themePicker:focus-within {
+  outline: 2px solid var(--green);
+}
+.themePicker select {
+  cursor: pointer;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+@media (max-width: 420px) {
+  .utilities {
+    gap: 0;
+  }
+  .themePicker {
+    width: 28px;
+  }
+  body:has(.editing) #home {
+    font-size: 0;
+    gap: 0;
+  }
+  body:has(.editing) #home svg {
+    display: block;
   }
 }

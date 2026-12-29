@@ -2,6 +2,7 @@
 import { t } from '@/locales'
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { providePreviewDocument } from '@/composables/usePreviewDocument'
+import ThemePicker from '@/components/ThemePicker.vue'
 import Workspace from '@/views/Workspace.vue'
 import Editor from '@/views/Editor.vue'
 import Pictures from '@/features/images/Pictures.vue'
@@ -134,6 +135,7 @@ onBeforeUnmount(() => {
           {{ t('local') }}
         </span>
         <span class="divider"></span>
+        <ThemePicker />
         <label class="languagePicker">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9" />

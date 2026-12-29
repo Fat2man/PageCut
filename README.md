@@ -160,6 +160,10 @@ In a batch, **Stop** keeps completed files. **Resume unfinished** processes the 
 2. Select **Preview first file** to check the last page, tiled watermark and output name. Select **Start** to produce one single-page PDF per input. Two files named `Contract.pdf` become `Contract_001.pdf` and `Contract_002.pdf`.
 3. **Save workflow** stores one fixed sequence with its text and prefix locally. Open the same address in the same browser, import another batch and choose **Archive contracts → Load preset**. The preset excludes documents and previews. Use **Delete preset** on shared devices.
 
+### Appearance
+
+Use the theme menu in the top bar to choose Light, Dark, or System (default). Preferences persist when storage is available. Themes do not change document or export colors.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

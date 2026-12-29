@@ -1,5 +1,17 @@
 /* Shared shell and document surfaces. Everything ships in the offline build. */
 :root {
+  color-scheme: light;
+  --background: #f3f6f7;
+  --surface: #fff;
+  --subtle: #f4f7f8;
+  --canvas: #edf1f3;
+  --control: #41555b;
+  --edge: #cad7d9;
+  --danger: #b13b21;
+  --alert: #ffefeb;
+  --hover: #e5f4ee;
+  --paper: #fff;
+  --solid: #087964;
   --ink: #192e32;
   --muted: #63747c;
   --green: #087964;
@@ -8,4 +20,22 @@
   --elevation: 0 1px 3px #16393708, 0 5px 16px #16393705;
   --shell: min(1160px, 91%);
   --wide: min(1460px, 94%);
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #11191d;
+  --surface: #1a262b;
+  --subtle: #23343a;
+  --canvas: #101b20;
+  --ink: #e8f2f3;
+  --muted: #acbdc3;
+  --control: #d5e4e8;
+  --edge: #49616a;
+  --green: #77e0be;
+  --line: #35474e;
+  --danger: #ffac99;
+  --alert: #482b29;
+  --soft: #203e3b;
+  --hover: #2b4948;
+  --elevation: 0 2px 6px #0002, 0 8px 20px #0001;
 }
