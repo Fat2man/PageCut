@@ -1057,3 +1057,77 @@ test('身份证正反面按独立毫米坐标排到一页 A4，保留分辨率�
     assert.ok(Math.abs(h - w*540/856) < .1)
   }
 })
+
+test('票据排版混合宽高比等比缩放到 A4，保留边距并在打印结束后释放画布', async t => {
+  const p = await open(t)
+  p.setDefaultTimeout(20000)
+  const sizes = [[650,80],[90,480],[200,200],[300,180],[60,500]]
+  await p.setInputFiles('#images', await Promise.all(sizes.map(([w,h]) => photo(p,w,h))))
+  await p.click('#receiptLayout')
+  await p.selectOption('#receiptCount','4')
+  await p.fill('#receiptMargin','15')
+  await p.click('#receiptBuild')
+  await p.waitForSelector('#receiptPreview canvas,canvas#receiptPreview')
+  const pdf = await PDFDocument.load(await download(p,'#receiptSave'))
+  assert.equal(pdf.getPageCount(),2)
+  const mm = 72/25.4, margin = 15*mm
+  for (const [i,page] of pdf.getPages().entries()) {
+    const {width,height} = page.getSize()
+    assert.ok(Math.abs(width/mm - 210) < .01 && Math.abs(height/mm - 297) < .01)
+    const items = placedImages(page)
+    assert.equal(items.length, i === 0 ? 4 : 1)
+    for (const [j,{x,y,w,h}] of items.entries()) {
+      const [sw,sh] = sizes[i*4+j]
+      assert.ok(w > 0 && h > 0 && Math.abs(w/h - sw/sh) < .001)
+      const left = j%2 ? width/2 : margin, right = j%2 ? width-margin : width/2
+      const bottom = j < 2 ? height/2 : margin, top = j < 2 ? height-margin : height/2
+      assert.ok(x >= left-.01 && x+w <= right+.01 && y >= bottom-.01 && y+h <= top+.01)
+    }
+  }
+  await p.evaluate(() => {
+    window.print = () => {
+      const sheets = document.querySelectorAll('#receiptPrintSheets canvas')
+      window.printSnapshot = [...sheets].map(sheet => {
+        const clone = sheet.cloneNode()
+        clone.getContext('2d').drawImage(sheet, 0, 0)
+        return clone
+      })
+      window.printedPages = [...sheets].filter(c => c.width && c.height).length
+      window.dispatchEvent(new Event('afterprint'))
+    }
+  })
+  await p.click('#receiptPrint')
+  await p.waitForFunction(() => window.printedPages !== undefined)
+  assert.equal(await p.evaluate(() => window.printedPages), 2)
+  await p.waitForSelector('#receiptPrintSheets canvas',{state:'detached'})
+  await p.evaluate(() => {
+    const host = document.createElement('div')
+    host.id = 'receiptPrintSheets'
+    host.append(...window.printSnapshot)
+    document.body.append(host)
+  })
+  const printed = await PDFDocument.load(await p.pdf({preferCSSPageSize:true}))
+  assert.equal(printed.getPageCount(), 2)
+  for (const sheet of printed.getPages()) {
+    assert.ok(Math.abs(sheet.getWidth() - 595) < 3 && Math.abs(sheet.getHeight() - 842) < 3)
+    assert.ok(sheet.node.Resources().has(require('pdf-lib').PDFName.of('XObject')))
+  }
+  await p.evaluate(() => document.querySelector('#receiptPrintSheets').remove())
+  await p.fill('#receiptMargin','8')
+  assert.equal(await p.locator('#receiptSave:enabled').count(),0)
+})
+
+test('PDF 票据按选区排版，清空选区后默认排整份文件', async t => {
+  const p = await open(t)
+  await p.setInputFiles('#file',await sample(5))
+  for (const [range,count] of [['4,2',1],['',3]]) {
+    await p.fill('#range',range)
+    await p.click('#officeReceipts')
+    await p.selectOption('#receiptCount','2')
+    await p.click('#receiptBuild')
+    await p.waitForSelector('#receiptSave:enabled')
+    const pdf = await PDFDocument.load(await download(p,'#receiptSave'))
+    assert.equal(pdf.getPageCount(),count)
+    await p.keyboard.press('Escape')
+  }
+})

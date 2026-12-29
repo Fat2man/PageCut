@@ -131,6 +131,14 @@ export const enUS = {
     'Units are millimeters. Images keep their proportions. Trim photo backgrounds first and print on A4 at actual size (100%).',
   cardInvalid: 'Check the dimensions and positions. Both sides must fit on A4 without overlapping.',
   cardWait: 'Preparing preview…',
+  officeReceipts: 'Print receipts',
+  receiptBuild: 'Build print preview',
+  receiptPrint: 'Print all sheets',
+  receiptInfo:
+    'Portrait A4. Each item fits its cell without cropping. Print on A4 at 100% with no additional margins.',
+  receiptRaster: 'Selected PDF pages are rendered as images. The print copy has no searchable text layer.',
+  receiptSummary: '{count} receipts · {sheets} A4 sheets',
+  receiptLimit: 'For this large job, download the PDF and print from a reader to limit browser memory use.',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',

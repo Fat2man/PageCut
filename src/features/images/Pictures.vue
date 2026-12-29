@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { t } from '@/locales'
 import { computed, ref, shallowRef, reactive, onBeforeUnmount } from 'vue'
+import Receipts from '@/features/office/Receipts.vue'
 import CardLayout from './CardLayout.vue'
 import type { Layout } from '@/core/image/compose'
 import { tools } from '@/services/tools'
@@ -18,6 +19,7 @@ interface Photo {
   file: File
   url: string
 }
+const receipts = ref(false)
 const card = ref(false)
 const photos = shallowRef<Photo[]>([])
 const layout = reactive<Layout>({ paper: 'A4', direction: 'auto', fit: 'contain', perPage: 1, margin: 10 })
@@ -117,6 +119,7 @@ defineExpose({ choose, add, clear })
     accept="image/png,image/jpeg,image/webp"
     hidden
   />
+  <Receipts v-if="receipts" :files="photos.map((p) => p.file)" @close="receipts = false" />
   <CardLayout v-if="card" :files="photos.map((p) => p.file)" @close="card = false" />
   <section
     id="pictures"
@@ -129,6 +132,7 @@ defineExpose({ choose, add, clear })
     <div class="row">
       <strong id="photoCount">{{ t('photoCount', { images: photos.length, count }) }}</strong>
       <div class="bar">
+        <button id="receiptLayout" @click="receipts = true">{{ t('officeReceipts') }}</button>
         <button id="cardLayout" :disabled="photos.length !== 2" :title="t('cardNeed')" @click="card = true">
           {{ t('cardTitle') }}
         </button>

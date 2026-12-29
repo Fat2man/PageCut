@@ -216,6 +216,10 @@ Select **Add signature** to draw or import a PNG, JPEG or WebP. Choose pages, cl
 
 In **Images to PDF**, add two tightly cropped images, front first. Open **ID card layout** and adjust each side's left, top and width in millimeters. Width defaults to 85.6 mm. Both sides retain their aspect ratios. Optionally add a purpose watermark to both images. Check the preview, download one A4 page and print a test copy at actual size (100%).
 
+### Print receipts
+
+Order images in **Images to PDF**, or select receipt pages in one PDF. Choose **Print receipts**, set 2, 4 or 6 items per A4 sheet and adjust the margins. Build the preview, inspect each sheet and print or download it. Items fit without cropping. PDF pages become images in the print copy, without a searchable text layer. For more than 24 sheets, download and print from a PDF reader.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
