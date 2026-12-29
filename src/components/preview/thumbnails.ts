@@ -30,7 +30,7 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
       canvas.height = Math.ceil(viewport.height)
       job.task = page.render({ canvas, viewport })
       await job.task.promise
-      if (jobs.get(target) === job) target.replaceChildren(canvas)
+      if (!closed && jobs.get(target) === job && target.isConnected) target.replaceChildren(canvas)
     } catch {
       if (jobs.get(target) === job) target.dataset.failed = 'true'
     } finally {
@@ -56,7 +56,7 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
     (entries) => {
       if (closed) return
       for (const { target, isIntersecting } of entries) {
-        if (!(target instanceof HTMLElement)) continue
+        if (!(target instanceof HTMLElement) || target.parentElement !== grid) continue
         if (isIntersecting) pending.add(target)
         else {
           pending.delete(target)
@@ -67,6 +67,21 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
     },
     { root: grid, rootMargin: '180px 0px' }
   )
+  // Virtual rows enter and leave without replacing the PDF.js session.
+  const changes = new MutationObserver((records) => {
+    if (closed) return
+    for (const record of records) {
+      for (const tile of record.removedNodes) {
+        if (!(tile instanceof HTMLElement) || tile.parentElement === grid) continue
+        observer.unobserve(tile)
+        pending.delete(tile)
+        release(tile.querySelector<HTMLElement>('.sheet')!)
+      }
+      for (const tile of record.addedNodes)
+        if (tile instanceof HTMLElement && tile.parentElement === grid) observer.observe(tile)
+    }
+  })
+  changes.observe(grid, { childList: true })
   for (const tile of grid.children) observer.observe(tile)
 
   return {
@@ -74,6 +89,7 @@ export function thumbnails(doc: PDFDocumentProxy, grid: HTMLElement) {
     release,
     destroy() {
       closed = true
+      changes.disconnect()
       observer.disconnect()
       pending.clear()
       for (const target of jobs.keys()) release(target)

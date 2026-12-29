@@ -172,6 +172,10 @@ Resize thumbnails from 70% to 200% using the slider, zoom buttons, or Ctrl / ⌘
 
 In the single-document editor, use Ctrl + Z to undo and Ctrl + Y or Ctrl + Shift + Z to redo. Ctrl + A selects all pages. Delete removes the selection. On macOS use ⌘ instead of Ctrl. A new edit clears redo history. Form controls keep their native shortcuts.
 
+### Long documents
+
+The preview grid mounts only the visible rows and a small buffer, releasing off-screen canvases. Jump to a page or use a handle to move it across the document. Large scans still need memory for source and output data.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

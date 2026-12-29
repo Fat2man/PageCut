@@ -163,6 +163,9 @@ export const useDocuments = defineStore('documents', () => {
   }
   function reset() {
     arrange([])
+    // Pinia retains lazy computed values after the editor unmounts. Invalidate the
+    // cached active document now rather than on the next call to open a file.
+    void active.value
     currentId.value = ''
     skipped.value = []
   }

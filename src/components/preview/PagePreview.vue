@@ -8,6 +8,7 @@ import { togglePage, formatPages } from '@/core/pdf/selection'
 import { openSession } from '@/core/renderer/session'
 import { bindPageOrder } from './drag'
 import { thumbnails } from './thumbnails'
+import { useVirtualGrid } from './useVirtualGrid'
 import ZoomBar from './ZoomBar.vue'
 import { usePreviewZoom } from './usePreviewZoom'
 import PageThumbnail from './PageThumbnail.vue'
@@ -48,19 +49,8 @@ let drawing: ReturnType<typeof thumbnails> | undefined
 let sorting: ReturnType<typeof bindPageOrder> | undefined
 let click: { index: number; range: string; anchor: number | null } | undefined
 
-function locate(index: number) {
-  const root = grid.value!
-  const tile = root.children[index]
-  if (!tile) return
-  root.scrollTop += tile.getBoundingClientRect().top - root.getBoundingClientRect().top - 12
-  number.value = index + 1
-}
-const { size, magnification, remember, wheel, reset, x, y, startPan, movePan, endPan } = usePreviewZoom(
-  grid,
-  large,
-  number,
-  locate
-)
+const { visible, row, scroll, locate, reflow, restore, clear } = useVirtualGrid(grid, total, number)
+const { size, magnification, wheel, reset, x, y, startPan, movePan, endPan } = usePreviewZoom(large, reflow)
 function quick(e: MouseEvent) {
   const choice = (e.target as HTMLElement).dataset.choice
   if (!choice) return
@@ -141,6 +131,7 @@ watch(
     loaded.value = failed.value = false
     click = undefined
     generation.value++
+    clear()
     cleanup(() => {
       disposed = true
       sorting?.destroy()
@@ -180,8 +171,11 @@ watch(
         locate(editor.restorePage ?? selected.value.values().next().value ?? 0)
         editor.restorePage = undefined
       } else {
-        root.scrollTop = nav.scroll
-        const tile = root.children[nav.index]
+        restore(nav.index, nav.scroll)
+        await nextTick()
+        if (disposed) return
+        const tile = root.querySelector<HTMLElement>('[data-index="' + nav.index + '"]')
+        if (!tile) return
         const box = root.getBoundingClientRect(),
           bounds = tile.getBoundingClientRect()
         if (box.height && window.scrollY === nav.windowY) window.scrollBy(0, box.top - nav.top)
@@ -270,7 +264,7 @@ onBeforeUnmount(() => {
         id="grid"
         :style="{ '--thumb-scale': size / 100 }"
         @wheel="wheel"
-        @scroll="remember"
+        @scroll="scroll"
         role="group"
         :aria-label="t('thumbnails')"
         ref="grid"
@@ -279,7 +273,8 @@ onBeforeUnmount(() => {
       >
         <template v-if="loaded">
           <PageThumbnail
-            v-for="i in total"
+            v-for="i in visible"
+            :style="{ gridRow: row(i - 1) + 1 }"
             :key="generation + '-' + i"
             :index="i - 1"
             :original="docs.inspection ? i - 1 : (order?.[i - 1]?.index ?? i - 1)"
@@ -326,7 +321,7 @@ onBeforeUnmount(() => {
         :step="25"
         :label="t('imageScale')"
       />
-      <button id="closeViewer" @click="viewer?.close()">{{ t('close') }}</button>
+      <button id="closeViewer" autofocus @click="viewer?.close()">{{ t('close') }}</button>
     </div>
     <div
       id="large"

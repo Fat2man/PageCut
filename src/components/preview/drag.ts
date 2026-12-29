@@ -29,6 +29,7 @@ export function bindPageOrder(
     frame: number,
     suppressClick = false
 
+  const tileAt = (i: number) => grid.querySelector<HTMLElement>('[data-index="' + i + '"]')
   function pagesAt(index: number) {
     if (group.checked && !group.disabled && selected.has(index)) return [...selected].sort((a, b) => a - b)
     return [index]
@@ -55,7 +56,7 @@ export function bindPageOrder(
     const { pointerId, ghost, moving } = drag
     clearMarker()
     cancelAnimationFrame(frame)
-    for (const i of moving) grid.children[i]?.classList.remove('lifted')
+    for (const i of moving) tileAt(i)?.classList.remove('lifted')
     ghost?.remove()
     document.body.classList.remove('moving')
     drag = null
@@ -67,7 +68,7 @@ export function bindPageOrder(
     const ghost = document.createElement('div')
     ghost.className = 'pageGhost'
     ghost.setAttribute('aria-hidden', 'true')
-    const source = grid.children[drag.origin].querySelector('canvas')
+    const source = tileAt(drag.origin)?.querySelector('canvas')
     if (source) {
       const image = document.createElement('canvas')
       const scale = Math.min(90 / source.width, 96 / source.height)
@@ -85,7 +86,7 @@ export function bindPageOrder(
     document.body.append(ghost)
     document.body.classList.add('moving')
     drag.ghost = ghost
-    for (const i of drag.moving) grid.children[i].classList.add('lifted')
+    for (const i of drag.moving) tileAt(i)?.classList.add('lifted')
     suppressClick = true
     grid.setPointerCapture(drag.pointerId)
     frame = requestAnimationFrame(autoScroll)
@@ -101,8 +102,14 @@ export function bindPageOrder(
       document.elementFromPoint(left, top)?.closest<HTMLElement>('#grid .tile')
     let tile = hit(x, y) || hit(x - 12, y) || hit(x + 12, y) || hit(x, y - 10) || hit(x, y + 10)
     if (!tile) {
-      const last = grid.lastElementChild!.getBoundingClientRect()
-      if (y >= last.top && (x >= last.right || y >= last.bottom)) tile = grid.lastElementChild as HTMLElement
+      if (!grid.lastElementChild || !grid.firstElementChild) return null
+      const last = grid.lastElementChild.getBoundingClientRect()
+      if (
+        grid.lastElementChild?.getAttribute('data-index') === String(total - 1) &&
+        y >= last.top &&
+        (x >= last.right || y >= last.bottom)
+      )
+        tile = grid.lastElementChild as HTMLElement
       else if (x <= grid.firstElementChild!.getBoundingClientRect().left) tile = hit(box.left + 26, y)
       if (!tile) return null
     }
@@ -117,7 +124,7 @@ export function bindPageOrder(
   function paintMarker() {
     if (!drag) return
     const target = targetAt(drag.x, drag.y)
-    if (target && target.gap === drag.gap) return
+    if (target && target.gap === drag.gap && target.tile === drag.marker) return
     clearMarker()
     if (!target) return
     drag.gap = target.gap
