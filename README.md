@@ -192,6 +192,10 @@ For HTTPS hosting, run `npm run build` and serve the contents of `dist/site/` at
 
 Open one PDF and select **Page numbers** in the editing panel. Choose the range, first number and one of six positions. Optionally skip the current first page. Numbering follows the edited document order. In `3 / 8`, the denominator is the last number. The download includes all pages, with unselected pages unchanged.
 
+### Extract text
+
+Select **Extract text**, enter pages such as `3, 1-2`, then **Read selected pages**. Review each page, copy one or all selected pages, or download UTF-8 TXT. Text layer line breaks are retained and a form feed separates pages. Scans may need OCR. Check reading order on multi-column layouts.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

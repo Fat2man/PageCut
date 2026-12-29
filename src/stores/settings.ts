@@ -2,7 +2,15 @@ import type { Locale } from '@/locales'
 import { defineStore } from 'pinia'
 
 export type Dialog =
-  'officeNumbers' | 'keys' | 'leave' | 'license' | 'help' | 'toImages' | 'toStamp' | 'batchButton'
+  | 'officeTextExtract'
+  | 'officeNumbers'
+  | 'keys'
+  | 'leave'
+  | 'license'
+  | 'help'
+  | 'toImages'
+  | 'toStamp'
+  | 'batchButton'
 export const useSettings = defineStore('settings', {
   state: () => ({
     theme: 'system' as 'light' | 'dark' | 'system',
