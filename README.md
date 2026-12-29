@@ -164,6 +164,10 @@ In a batch, **Stop** keeps completed files. **Resume unfinished** processes the 
 
 Use the theme menu in the top bar to choose Light, Dark, or System (default). Preferences persist when storage is available. Themes do not change document or export colors.
 
+### Preview zoom
+
+Resize thumbnails from 70% to 200% using the slider, zoom buttons, or Ctrl / ⌘ + wheel inside the preview. The browser remembers this preference when possible. Zoom an enlarged page up to 400%, drag to pan, and double-click or press Fit to reset.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

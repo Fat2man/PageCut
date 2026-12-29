@@ -645,8 +645,12 @@ dialog {
   margin: 0 0 13px;
 }
 #grid {
+  overflow-anchor: none;
   --column: 136px;
-  grid-template-columns: repeat(auto-fill, minmax(var(--column), 1fr));
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, max(88px, calc(var(--column) * var(--thumb-scale, 1)))), 1fr)
+  );
   background: var(--canvas);
   padding: 18px;
   gap: 18px 14px;
@@ -1510,7 +1514,7 @@ body:has(main [inert]:is(#start, #edit, #pictures):not([hidden])) header::after 
 .themePicker:hover {
   background: var(--hover);
 }
-:root[data-theme='dark'] input:not([type='checkbox'],[type='range'],[type='color']) {
+:root[data-theme='dark'] input:not([type='checkbox'], [type='range'], [type='color']) {
   background: var(--subtle);
 }
 :root[data-theme='dark'] input::placeholder {
@@ -1540,5 +1544,34 @@ body:has(main [inert]:is(#start, #edit, #pictures):not([hidden])) header::after 
   }
   body:has(.editing) #home svg {
     display: block;
+  }
+}
+#viewer > .row {
+  flex-wrap: wrap;
+}
+#viewer #large {
+  overflow: hidden;
+  position: relative;
+  height: min(70vh, calc(100dvh - 175px));
+}
+#large canvas {
+  transform: var(--view-transform);
+  user-select: none;
+}
+#large.magnified {
+  touch-action: none;
+  cursor: grab;
+}
+#large.magnified:active {
+  cursor: grabbing;
+}
+#viewer #viewerZoom button {
+  padding: 4px 7px;
+}
+@media (max-width: 600px) {
+  #viewerZoom {
+    order: 3;
+    width: 100%;
+    justify-content: center;
   }
 }

@@ -5,6 +5,12 @@ export const enUS = {
   system: 'System',
   light: 'Light',
   dark: 'Dark',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  fitView: 'Fit',
+  fitWindow: 'Fit to window',
+  thumbScale: 'Thumbnail size',
+  imageScale: 'Page zoom',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',

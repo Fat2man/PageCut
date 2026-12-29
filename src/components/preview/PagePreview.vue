@@ -8,6 +8,8 @@ import { togglePage, formatPages } from '@/core/pdf/selection'
 import { openSession } from '@/core/renderer/session'
 import { bindPageOrder } from './drag'
 import { thumbnails } from './thumbnails'
+import ZoomBar from './ZoomBar.vue'
+import { usePreviewZoom } from './usePreviewZoom'
 import PageThumbnail from './PageThumbnail.vue'
 import { useDocuments } from '@/stores/documents'
 import { useTaskStore } from '@/stores/task'
@@ -53,6 +55,12 @@ function locate(index: number) {
   root.scrollTop += tile.getBoundingClientRect().top - root.getBoundingClientRect().top - 12
   number.value = index + 1
 }
+const { size, magnification, remember, wheel, reset, x, y, startPan, movePan, endPan } = usePreviewZoom(
+  grid,
+  large,
+  number,
+  locate
+)
 function quick(e: MouseEvent) {
   const choice = (e.target as HTMLElement).dataset.choice
   if (!choice) return
@@ -60,8 +68,13 @@ function quick(e: MouseEvent) {
   docs.quick(choice)
   if (docs.active.indices.length) locate(docs.active.indices[0])
 }
+function closeViewer() {
+  reset()
+  if (large.value) drawing?.release(large.value)
+}
 function zoom(index: number) {
   if (index < 0 || index >= total.value || !drawing) return
+  reset()
   current.value = index
   if (!viewer.value!.open) viewer.value!.showModal()
   drawing.release(large.value!)
@@ -208,6 +221,15 @@ onBeforeUnmount(() => {
         {{ t('preview') }}
         <span id="previewName">{{ previewName }}</span>
       </button>
+      <ZoomBar
+        v-if="loaded && editor.expanded"
+        id="thumbnailZoom"
+        v-model="size"
+        :min="70"
+        :max="200"
+        :step="10"
+        :label="t('thumbScale')"
+      />
       <form class="row" id="jump" @submit.prevent="locate(number - 1)" :hidden="!loaded || !editor.expanded">
         <label for="pageNumber">{{ t('jump') }}</label>
         <input
@@ -246,6 +268,9 @@ onBeforeUnmount(() => {
       <div id="previewStatus" role="status">{{ hint }}</div>
       <div
         id="grid"
+        :style="{ '--thumb-scale': size / 100 }"
+        @wheel="wheel"
+        @scroll="remember"
         role="group"
         :aria-label="t('thumbnails')"
         ref="grid"
@@ -286,16 +311,36 @@ onBeforeUnmount(() => {
   <dialog
     id="viewer"
     ref="viewer"
-    @close="drawing?.release(large!)"
+    @close="closeViewer"
     @keydown.left.prevent="zoom(current - 1)"
     @keydown.right.prevent="zoom(current + 1)"
     aria-labelledby="viewerTitle"
   >
     <div class="row">
       <strong id="viewerTitle">{{ t('viewerTitle', { page: current + 1, total }) }}</strong>
+      <ZoomBar
+        id="viewerZoom"
+        v-model="magnification"
+        :min="100"
+        :max="400"
+        :step="25"
+        :label="t('imageScale')"
+      />
       <button id="closeViewer" @click="viewer?.close()">{{ t('close') }}</button>
     </div>
-    <div id="large" :data-loading="t('loading')" :data-error="t('thumbFail')" ref="large"></div>
+    <div
+      id="large"
+      :style="{ '--view-transform': 'translate(' + x + 'px,' + y + 'px) scale(' + magnification / 100 + ')' }"
+      :class="{ magnified: magnification > 100 }"
+      @wheel="wheel"
+      @pointerdown="startPan"
+      @pointermove="movePan"
+      @lostpointercapture="endPan"
+      @dblclick="reset"
+      :data-loading="t('loading')"
+      :data-error="t('thumbFail')"
+      ref="large"
+    ></div>
     <div class="row">
       <button id="prev" :disabled="!current" @click="zoom(current - 1)">{{ t('previous') }}</button>
       <button
