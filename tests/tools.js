@@ -829,3 +829,34 @@ test('PDF 文本提取按输入顺序导出 UTF-8、保留换行并提示无文�
   assert.equal((await p.inputValue('#textPreview')).trim(), 'Excluded')
   assert.doesNotMatch((await download(p, '#officeSave')).toString('utf8'), /Café|First page/)
 })
+
+test('空白页区分孤立噪点、浅色印章、手写线与页码，确认后可撤销', async t => {
+  const p = await open(t)
+  const doc = await PDFDocument.create()
+  const [,,noise,stamp,ink,footer] = Array.from({length:6}, (_,i) => doc.addPage([301+i,400]))
+  for (const [x,y] of [[30,60],[140,330],[220,80]]) {
+    noise.drawRectangle({x,y,width:0.4,height:0.4,color:rgb(0,0,0)})
+  }
+  stamp.drawCircle({x:120,y:165,size:26,borderColor:rgb(1,0.91,0.91),borderWidth:1.5})
+  ink.drawSvgPath('M 0 15 Q 20 -30 15 12 T 35 8 L 50 3', {
+    x:150,y:100,borderColor:rgb(0.16,0.16,0.2),borderWidth:0.6
+  })
+  footer.drawText('6', {x:148,y:12,size:8})
+  await p.setInputFiles('#file', {name:'空白检测.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())})
+  await p.click('#officeBlanks')
+  await p.click('#scanBlanks')
+  await p.waitForSelector('#blankPreview')
+  await p.waitForSelector('#officeSave:enabled')
+  assert.deepEqual(await p.locator('#blankList input[type=checkbox]').evaluateAll(inputs =>
+    inputs.map(input => [input.value,input.checked])
+  ), [['1',true],['2',true],['3',false]])
+  await p.uncheck('#blankList input[value="2"]')
+  await p.click('#officeSave')
+  const output = await PDFDocument.load(await download(p,'#whole'))
+  assert.deepEqual(output.getPages().map(page => page.getWidth()), [302,303,304,305,306])
+  await p.click('#undoEdit')
+  await p.waitForSelector('#redoEdit:enabled')
+  await p.click('[data-choice=all]')
+  const restored = await PDFDocument.load(await download(p,'#save'))
+  assert.deepEqual(restored.getPages().map(page => page.getWidth()), [301,302,303,304,305,306])
+})

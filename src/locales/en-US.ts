@@ -72,6 +72,14 @@ export const enUS = {
   textOCR: 'No text detected on pages {pages}. OCR may be needed.',
   textHint: 'Reads the text layer in the requested page order. Complex layouts can affect reading order.',
   textSave: 'Download TXT',
+  officeBlanks: 'Blank pages',
+  scanBlanks: 'Scan selected pages',
+  blankNote:
+    'Only apparently empty pages are preselected. Review isolated specks manually. Very faint or small marks may be missed.',
+  blankDelete: 'Confirm deletion ({count})',
+  blankPure: 'No text or visible marks',
+  blankSpeck: 'No text, {count} possible speck pixels',
+  blankNone: 'No blank candidates found.',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',

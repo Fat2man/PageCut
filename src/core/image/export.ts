@@ -10,6 +10,11 @@ export interface ImageOptions {
   progress?: (completed: number) => void
   signal?: AbortSignal
 }
+export async function renderFit(doc: PDFDocumentProxy, index: number, edge: number, signal?: AbortSignal) {
+  const page = await doc.getPage(index + 1)
+  const { width, height } = page.getViewport({ scale: 1 })
+  return renderPage(doc, index, edge / Math.max(width, height), signal)
+}
 export async function renderPage(doc: PDFDocumentProxy, index: number, scale: number, signal?: AbortSignal) {
   const page = await doc.getPage(index + 1)
   try {

@@ -196,6 +196,10 @@ Open one PDF and select **Page numbers** in the editing panel. Choose the range,
 
 Select **Extract text**, enter pages such as `3, 1-2`, then **Read selected pages**. Review each page, copy one or all selected pages, or download UTF-8 TXT. Text layer line breaks are retained and a form feed separates pages. Scans may need OCR. Check reading order on multi-column layouts.
 
+### Blank pages
+
+Choose **Blank pages → Scan selected pages**. Review candidates and their previews. Pages with isolated specks require manual selection. Faint or tiny marks may be missed. Uncheck pages to keep, then confirm deletion. Keep at least one page. Undo and redo are available.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

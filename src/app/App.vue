@@ -13,6 +13,7 @@ import Batch from '@/features/batch/Batch.vue'
 import ImageExport from '@/features/images/ImageExport.vue'
 import Numbers from '@/features/office/Numbers.vue'
 import TextExtract from '@/features/office/TextExtract.vue'
+import Blanks from '@/features/office/Blanks.vue'
 import Watermark from '@/features/watermark/Watermark.vue'
 import logo from '@/assets/logo.svg?raw'
 import { launchers, type Launch } from '@/services/tools'
@@ -201,5 +202,6 @@ onBeforeUnmount(() => {
   <ImageExport v-if="ui.dialog === 'toImages'" />
   <Numbers v-if="ui.dialog === 'officeNumbers'" />
   <TextExtract v-if="ui.dialog === 'officeTextExtract'" />
+  <Blanks v-if="ui.dialog === 'officeBlanks'" />
   <Watermark v-if="ui.dialog === 'toStamp'" />
 </template>

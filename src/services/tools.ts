@@ -1,3 +1,4 @@
+import { findBlanks } from '@/core/pdf/blanks'
 import { extractText } from '@/core/pdf/text'
 import { numberPages } from '@/core/pdf/numbers'
 import { extract, mergePDF } from '@/core/pdf/merge'
@@ -12,6 +13,7 @@ import { compress } from '@/core/pdf/compress'
 
 // 保留每个执行器的具体签名。单文件和多文件工具不能互换输入。
 export const tools = {
+  findBlanks: { execute: findBlanks, batch: false, workflow: false },
   extractText: { execute: extractText, batch: false, workflow: false },
   numberPages: { execute: numberPages, batch: false, workflow: false },
   extract: { execute: extract, batch: true, workflow: true },
