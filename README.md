@@ -200,6 +200,10 @@ Select **Extract text**, enter pages such as `3, 1-2`, then **Read selected page
 
 Choose **Blank pages → Scan selected pages**. Review candidates and their previews. Pages with isolated specks require manual selection. Faint or tiny marks may be missed. Uncheck pages to keep, then confirm deletion. Keep at least one page. Undo and redo are available.
 
+### Crop pages
+
+Drag on the preview to keep a rectangle, or enter the percentage to remove from each edge. Manual settings apply to all selected pages in their visible orientation. **Trim white margins** detects individual bounds with a small safety margin and leaves empty pages intact. Check each preview before downloading the full PDF. **Cropping hides content and cannot redact it.**
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

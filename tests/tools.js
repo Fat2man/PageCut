@@ -860,3 +860,42 @@ test('空白页区分孤立噪点、浅色印章、手写线与页码，确认�
   const restored = await PDFDocument.load(await download(p,'#save'))
   assert.deepEqual(restored.getPages().map(page => page.getWidth()), [301,302,303,304,305,306])
 })
+
+test('裁剪框按视觉比例映射混合旋转页，自动去白边保留空页和未选页', async t => {
+  const { degrees } = require('pdf-lib')
+  const p = await open(t)
+  const doc = await PDFDocument.create()
+  for (const [i, angle] of [0,90,180,270,0,0].entries()) {
+    const page = doc.addPage([350,460])
+    page.setCropBox(20,30,300,400)
+    page.setRotation(degrees(angle))
+    if (i !== 4) page.drawRectangle({x:90,y:110,width:80,height:60,color:rgb(0,0,0)})
+  }
+  await p.setInputFiles('#file', {name:'裁剪.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())})
+  await p.click('#officeCrop')
+  await p.fill('#officeRange', '1-4')
+  const area = p.locator('#cropArea')
+  await area.scrollIntoViewIfNeeded()
+  const {x,y,width,height} = await area.boundingBox()
+  await p.mouse.move(x + width * .1, y + height * .2)
+  await p.mouse.down()
+  await p.mouse.move(x + width * .7, y + height * .6, {steps:6})
+  await p.mouse.up()
+  const manual = await PDFDocument.load(await download(p,'#officeSave'))
+  const original = {x:20,y:30,width:300,height:400}
+  const expected = [[50,190,180,160],[80,70,120,240],[110,110,180,160],[140,150,120,240]]
+  for (const [i, corners] of expected.entries()) {
+    const b = manual.getPage(i).getCropBox()
+    assert.ok([b.x,b.y,b.width,b.height].every((n,j) => Math.abs(n - corners[j]) < 4), JSON.stringify(b))
+  }
+  for (const i of [4,5]) assert.deepEqual(manual.getPage(i).getCropBox(), original)
+  await p.fill('#officeRange', '1-5')
+  await p.click('#cropAuto')
+  const auto = await PDFDocument.load(await download(p,'#officeSave'))
+  for (const i of [0,1,2,3]) {
+    const b = auto.getPage(i).getCropBox()
+    const margins = [90-b.x,110-b.y,b.x+b.width-170,b.y+b.height-170]
+    assert.ok(margins.every(m => m >= 0 && m < 10), JSON.stringify(b))
+  }
+  for (const i of [4,5]) assert.deepEqual(auto.getPage(i).getCropBox(), original)
+})

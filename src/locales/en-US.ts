@@ -80,6 +80,20 @@ export const enUS = {
   blankPure: 'No text or visible marks',
   blankSpeck: 'No text, {count} possible speck pixels',
   blankNone: 'No blank candidates found.',
+  officeCrop: 'Crop pages',
+  cropAuto: 'Trim white margins',
+  cropWarn:
+    'Cropping only hides content outside the box. It cannot redact data. Review all edges before export.',
+  cropHint:
+    'Drag to keep an area or enter margins to remove (%). Manual margins apply to all selected pages.',
+  cropDetected:
+    'Detected each page separately. Switch pages to review. Manual changes replace all detected margins.',
+  cropLeft: 'Left (%)',
+  cropRight: 'Right (%)',
+  cropTop: 'Top (%)',
+  cropBottom: 'Bottom (%)',
+  cropInvalid: 'Keep at least 1% of each dimension.',
+  cropReset: 'Reset margins',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',
