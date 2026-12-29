@@ -204,6 +204,10 @@ Choose **Blank pages → Scan selected pages**. Review candidates and their prev
 
 Drag on the preview to keep a rectangle, or enter the percentage to remove from each edge. Manual settings apply to all selected pages in their visible orientation. **Trim white margins** detects individual bounds with a small safety margin and leaves empty pages intact. Check each preview before downloading the full PDF. **Cropping hides content and cannot redact it.**
 
+### Compress PDF
+
+Choose **Compress PDF**, then High, Balanced or Small. **Compress and compare** shows file sizes, savings and side-by-side previews of the same page. Compatible scans use lossy JPEG compression. Text layers are retained. Masks and special color spaces may be skipped. If the full output grows, the input is used. Batch compression still uses lossless object streams only.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

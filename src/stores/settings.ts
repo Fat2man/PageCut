@@ -2,6 +2,7 @@ import type { Locale } from '@/locales'
 import { defineStore } from 'pinia'
 
 export type Dialog =
+  | 'officeOptimize'
   | 'officeCrop'
   | 'officeBlanks'
   | 'officeTextExtract'

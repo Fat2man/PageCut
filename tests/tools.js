@@ -899,3 +899,61 @@ test('裁剪框按视觉比例映射混合旋转页，自动去白边保留空�
   }
   for (const i of [4,5]) assert.deepEqual(auto.getPage(i).getCropBox(), original)
 })
+
+test('智能压缩缩小扫描图、保留可检索文字，切换档位后旧结果失效', async t => {
+  const { PDFName } = require('pdf-lib')
+  const p = await open(t)
+  p.setDefaultTimeout(20000)
+  const jpeg = await p.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 2200
+    canvas.height = 1500
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0,0,2200,1500)
+    ctx.fillStyle = '#234567'
+    ctx.font = '24px sans-serif'
+    for (let y = 30; y < 1500; y += 34) {
+      ctx.fillText(('Invoice ' + y + ' / PageCut  ').repeat(10), 15, y)
+    }
+    return canvas.toDataURL('image/jpeg',.98).split(',')[1]
+  })
+  const doc = await PDFDocument.create()
+  const page = doc.addPage([550,400])
+  page.drawImage(await doc.embedJpg(Buffer.from(jpeg,'base64')), {x:0,y:0,width:550,height:375})
+  page.drawText('Searchable layer', {x:10,y:382,size:12})
+  const original = Buffer.from(await doc.save())
+  await p.setInputFiles('#file', {name:'扫描.pdf',mimeType:'application/pdf',buffer:original})
+  await p.click('#officeOptimize')
+  await p.selectOption('#optimizeQuality', 'small')
+  await p.click('#optimizeRun')
+  await p.locator('#compareImages canvas').nth(1).waitFor()
+  const output = await download(p, '#officeSave')
+  assert.ok(output.length < original.length)
+  const compressed = await PDFDocument.load(output)
+  const images = compressed.getPage(0).node.Resources().lookup(PDFName.of('XObject'))
+  const image = images.lookup(images.keys()[0]).dict
+  const width = image.lookup(PDFName.of('Width')).asNumber()
+  const height = image.lookup(PDFName.of('Height')).asNumber()
+  assert.ok(width > 0 && width <= 1200 && Math.abs(height - width * 15/22) < 1)
+  const other = await p.locator('#optimizeQuality').evaluate(el => [...el.options].find(o => o.value !== 'small').value)
+  await p.selectOption('#optimizeQuality', other)
+  assert.equal(await p.locator('#officeSave:enabled').count(), 0)
+  await p.keyboard.press('Escape')
+  await p.click('#change')
+  await p.setInputFiles('#file', {name:'压缩.pdf',mimeType:'application/pdf',buffer:output})
+  await p.click('#officeTextExtract')
+  await p.click('#extractText')
+  await p.waitForSelector('#officeSave:enabled')
+  assert.equal((await p.inputValue('#textPreview')).trim(), 'Searchable layer')
+})
+
+test('智能压缩未缩小时逐字节保留输入', async t => {
+  const p = await open(t)
+  const input = await sample(1)
+  await p.setInputFiles('#file', input)
+  await p.click('#officeOptimize')
+  await p.click('#optimizeRun')
+  await p.waitForSelector('#officeSave:enabled')
+  assert.deepEqual(await download(p, '#officeSave'), input.buffer)
+})

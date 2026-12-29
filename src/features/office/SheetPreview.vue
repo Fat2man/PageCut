@@ -38,7 +38,7 @@ watch(
 )
 </script>
 <template>
-  <div class="sheet">
+  <div class="officeSheet">
     <div class="paper">
       <div ref="host" />
       <slot v-if="ready" />
@@ -47,7 +47,7 @@ watch(
   </div>
 </template>
 <style scoped>
-.sheet {
+.officeSheet {
   display: grid;
   place-items: center;
   background: var(--soft);
