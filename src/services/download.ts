@@ -15,5 +15,10 @@ export function saveBlob(blob: Blob, name: string) {
   document.body.append(link)
   link.click()
   link.remove()
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+  const url = link.href
+  const timer = setTimeout(() => URL.revokeObjectURL(url), 60000)
+  return () => {
+    clearTimeout(timer)
+    URL.revokeObjectURL(url)
+  }
 }

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { t } from '@/locales'
-import { computed, ref, reactive, shallowReactive, shallowRef, watch } from 'vue'
+import { triggerRef, computed, ref, reactive, shallowReactive, shallowRef, watch } from 'vue'
 import { runQueue } from '@/core/task/queue'
 import { vModal } from '@/app/modal'
 import { Archive } from '@/services/archive'
 import { saveBlob } from '@/services/download'
+import { BatchPackages, type BatchPackage, type PackMode } from './packages'
+import PackageList from './PackageList.vue'
 import TaskProgress from '@/components/TaskProgress.vue'
 import ContractPreset from '@/features/workflow/ContractPreset.vue'
 import { batchActions, batchHints } from '@/locales/catalog'
@@ -22,6 +24,28 @@ interface Job {
   status: string
   phase: 'pending' | 'running' | 'failed' | 'cancelled' | 'done'
   files?: Map<string, Uint8Array>
+  outputs?: string[]
+  packages?: number[]
+}
+const packMode = ref<PackMode>('single')
+const packLimit = ref(20)
+const packs = shallowRef<BatchPackages>()
+const packError = ref('')
+const invalidLimit = computed(
+  () => packMode.value !== 'single' && (!Number.isSafeInteger(packLimit.value) || packLimit.value < 1)
+)
+function downloadPart(part: BatchPackage) {
+  packError.value = ''
+  try {
+    packs.value!.download(part, saveBlob)
+  } catch {
+    packError.value = t('packFailure', { name: part.name })
+  }
+  triggerRef(packs)
+}
+function releasePart(part: BatchPackage) {
+  packs.value!.release(part)
+  triggerRef(packs)
 }
 const options = reactive<BatchOptions>({
   action: 'extract',
@@ -48,6 +72,8 @@ const feedback = ref(''),
   finished = ref(false)
 const action = computed(() => t(batchActions[options.action]))
 function reset() {
+  packs.value = undefined
+  packError.value = ''
   jobs.value = docs.entries.map(() => shallowReactive<Job>({ phase: 'pending', status: t('pending') }))
   finished.value = false
   feedback.value = t('fileCount', { count: jobs.value.length })
@@ -66,7 +92,16 @@ watch(options, () => {
 
 async function run(mode: 'all' | 'failed' | 'resume' | number = 'all') {
   if (tasks.busy) return
-  if (mode === 'all') reset()
+  if (mode === 'all') {
+    if (invalidLimit.value) return
+    reset()
+    if (packMode.value !== 'single')
+      packs.value = new BatchPackages(
+        { mode: packMode.value, limit: packLimit.value },
+        t('batchZip').replace(/\.zip$/i, '')
+      )
+  }
+  packError.value = ''
   const config = { ...options, text: options.text.trim(), prefix: options.prefix.trim() }
   const indices = jobs.value.flatMap(({ phase }, i) => {
     if (typeof mode === 'number') return i === mode && phase === 'failed' ? [i] : []
@@ -75,6 +110,7 @@ async function run(mode: 'all' | 'failed' | 'resume' | number = 'all') {
   })
   if (!indices.length) return
   feedback.value = ''
+  const paused = new Error('batch-capacity')
   try {
     await tasks.run('batch', (ctx) =>
       runQueue(
@@ -88,26 +124,39 @@ async function run(mode: 'all' | 'failed' | 'resume' | number = 'all') {
             ctx.step(action.value)
             job.status = t('running')
           } else if (event.phase === 'done') {
-            job.files = event.value.files
+            const files = event.value.files
+            job.outputs = [...files.keys()]
+            if (packs.value) {
+              job.packages = packs.value.append(files)
+              triggerRef(packs)
+            } else job.files = files
             job.status = t('done', {
               detail:
                 event.value.detail ||
-                (job.files.size === 1 ? t('singleOutput') : t('numOutputs', { count: job.files.size }))
+                (files.size === 1 ? t('singleOutput') : t('numOutputs', { count: files.size }))
             })
+            // Avoid accumulating unbounded complete results. Pause only at an input boundary.
+            if (packs.value?.paused && event.index !== indices.at(-1)) throw paused
           } else {
             job.status =
               event.phase === 'cancelled'
                 ? t('stopped')
                 : t('failedAt', { step: tasks.state.step, reason: message(event.error) })
+            if (
+              event.error instanceof RangeError ||
+              (event.error instanceof Error && /out of memory|allocation failed/i.test(event.error.message))
+            )
+              throw paused
           }
         }
       )
     )
   } catch (e) {
-    if (tasks.state.phase !== 'cancelled') {
-      feedback.value = message(e)
-      return
-    }
+    if (e === paused) packError.value = t('packPaused')
+    else if (tasks.state.phase !== 'cancelled') packError.value = message(e)
+  } finally {
+    packs.value?.seal()
+    triggerRef(packs)
   }
   finished.value = true
   feedback.value =
@@ -125,11 +174,25 @@ function report() {
     [t('reportFile')]: docs.entries[i].name,
     [t('reportTask')]: action.value,
     [t('reportResult')]: job.status,
-    [t('reportOutput')]: job.files ? [...job.files.keys()] : []
+    [t('reportOutput')]: job.outputs ?? [],
+    ...(packs.value
+      ? {
+          [t('reportPackages')]:
+            job.packages?.map((id) => {
+              const item = packs.value!.parts[id - 1]
+              return {
+                name: item.name,
+                state: item.state,
+                outputs: item.names.filter((name) => job.outputs?.includes(name))
+              }
+            }) ?? []
+        }
+      : {})
   }))
   saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), t('reportName'))
 }
 function download() {
+  if (packs.value) return
   try {
     const archive = new Archive()
     for (const { files } of jobs.value) if (files) for (const [name, bytes] of files) archive.add(name, bytes)
@@ -196,6 +259,30 @@ function download() {
         <input id="batchPrefix" v-model="options.prefix" maxlength="48" :placeholder="t('keepNames')" />
       </label>
     </div>
+    <div class="fields" id="packOptions">
+      <label>
+        {{ t('packMode') }}
+        <select v-model="packMode" id="packMode" :disabled="tasks.busy">
+          <option value="single">{{ t('packSingle') }}</option>
+          <option value="count">{{ t('packByCount') }}</option>
+          <option value="size">{{ t('packBySize') }}</option>
+        </select>
+      </label>
+      <label v-if="packMode !== 'single'">
+        {{ packMode === 'count' ? t('packCount') : t('packSize') }}
+        <input
+          id="packLimit"
+          v-model.number="packLimit"
+          type="number"
+          min="1"
+          step="1"
+          :disabled="tasks.busy"
+        />
+      </label>
+    </div>
+    <small v-if="packMode !== 'single'">{{ t('packHelp') }}</small>
+    <small v-if="finished">{{ t('packChange') }}</small>
+    <small v-if="invalidLimit" class="error">{{ t('packInvalid') }}</small>
     <small id="batchHint">{{ t(batchHints[options.action]) }} {{ docs.issues }}</small>
     <ContractPreset
       v-if="options.action === 'contract'"
@@ -208,9 +295,7 @@ function download() {
           {{ docs.entries[i].name }}
           <small v-if="options.action === 'contract'">
             →
-            {{
-              job.files ? [...job.files.keys()][0] : batchName(docs.entries[i], i, options.prefix) + '.pdf'
-            }}
+            {{ job.outputs ? job.outputs[0] : batchName(docs.entries[i], i, options.prefix) + '.pdf' }}
           </small>
         </span>
         <span>
@@ -221,6 +306,14 @@ function download() {
         </span>
       </li>
     </ol>
+    <PackageList
+      v-if="packs"
+      :parts="packs.parts.slice()"
+      :resident="packs.resident"
+      @download="downloadPart"
+      @release="releasePart"
+    />
+    <div v-if="packError" role="alert" id="packError" class="feedback error">{{ packError }}</div>
     <TaskProgress v-if="tasks.busy" :file="currentFile" progress-id="batchProgress" stop-id="stopBatch" />
     <div id="batchStatus" :class="{ error: counts.failed > 0 }" role="status" class="feedback">
       {{ feedback }}
@@ -238,8 +331,14 @@ function download() {
       >
         {{ t('resume') }}
       </button>
-      <button id="runBatch" @click="run()" :disabled="tasks.busy">{{ t('start') }}</button>
-      <button id="batchSave" @click="download" :disabled="!counts.done || tasks.busy" class="main">
+      <button id="runBatch" @click="run()" :disabled="tasks.busy || invalidLimit">{{ t('start') }}</button>
+      <button
+        id="batchSave"
+        v-if="!packs"
+        @click="download"
+        :disabled="!counts.done || tasks.busy"
+        class="main"
+      >
         {{ t('zip') }}
       </button>
     </div>

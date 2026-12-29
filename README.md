@@ -176,6 +176,10 @@ In the single-document editor, use Ctrl + Z to undo and Ctrl + Y or Ctrl + Shift
 
 The preview grid mounts only the visible rows and a small buffer, releasing off-screen canvases. Jump to a page or use a handle to move it across the document. Large scans still need memory for source and output data.
 
+### Batch ZIP parts
+
+Keep a single ZIP or split by output count or size in MiB. Each oversized file gets its own ZIP. Verify the download before releasing a part. Reports retain names and part status. Resume and retry append new parts. In split mode the queue pauses between inputs at about 128 MiB of retained output. Release saved parts before continuing.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.

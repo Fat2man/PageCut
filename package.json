@@ -7,7 +7,7 @@
     "typecheck": "vue-tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "test": "node --require tsx/cjs --test tests/test.js tests/architecture.js",
-    "test:browser": "node --test tests/browser.js tests/tools.js"
+    "test:browser": "node --test tests/browser.js tests/tools.js tests/packages.js"
   },
   "dependencies": {
     "fflate": "0.8.4",
