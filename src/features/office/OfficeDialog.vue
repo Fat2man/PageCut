@@ -62,7 +62,17 @@ const ui = useSettings(),
 .office .bar {
   flex-wrap: wrap;
 }
+.office :deep(label:has(> input[type='checkbox'])) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .office :deep(input[type='checkbox']) {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
   accent-color: var(--green);
 }
 </style>
