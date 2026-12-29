@@ -1,3 +1,4 @@
+import { numberPages } from '@/core/pdf/numbers'
 import { extract, mergePDF } from '@/core/pdf/merge'
 import { applyEdit } from '@/core/pdf/history'
 import { splitPlan } from '@/core/pdf/split'
@@ -10,6 +11,7 @@ import { compress } from '@/core/pdf/compress'
 
 // 保留每个执行器的具体签名。单文件和多文件工具不能互换输入。
 export const tools = {
+  numberPages: { execute: numberPages, batch: false, workflow: false },
   extract: { execute: extract, batch: true, workflow: true },
   merge: { execute: mergePDF, batch: false, workflow: false },
   organize: { execute: applyEdit, batch: false, workflow: false },

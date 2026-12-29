@@ -127,6 +127,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
         <svg viewBox="0 0 24 24"><path d="M12 2C10 5 5 11 5 15a7 7 0 0 0 14 0C19 11 14 5 12 2Z" /></svg>
         {{ t('stamp') }}
       </button>
+      <button type="button" id="officeNumbers" @click="ui.dialog = 'officeNumbers'">
+        {{ t('officeNumbers') }}
+      </button>
       <button type="button" id="whole" :hidden="!docs.active.history.length" @click="docs.output('whole')">
         {{ t('whole') }}
       </button>

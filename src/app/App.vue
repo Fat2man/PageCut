@@ -11,6 +11,7 @@ import HelpDialogs from '@/components/HelpDialogs.vue'
 import StatusMessage from '@/components/StatusMessage.vue'
 import Batch from '@/features/batch/Batch.vue'
 import ImageExport from '@/features/images/ImageExport.vue'
+import Numbers from '@/features/office/Numbers.vue'
 import Watermark from '@/features/watermark/Watermark.vue'
 import logo from '@/assets/logo.svg?raw'
 import { launchers, type Launch } from '@/services/tools'
@@ -197,5 +198,6 @@ onBeforeUnmount(() => {
   <HelpDialogs @reset="reset" />
   <Batch v-if="ui.dialog === 'batchButton'" />
   <ImageExport v-if="ui.dialog === 'toImages'" />
+  <Numbers v-if="ui.dialog === 'officeNumbers'" />
   <Watermark v-if="ui.dialog === 'toStamp'" />
 </template>

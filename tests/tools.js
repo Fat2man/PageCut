@@ -751,3 +751,50 @@ test('千页虚拟网格按窗口回收，跨范围定位、切换和撤销',asy
  await p.waitForSelector('.tile canvas')
  assert.equal(await p.locator('.tile').count(),3)
 })
+
+test('添加页码按删除后的页序连续编号，跳过封面并保持可见区域右下角', async t => {
+  const { degrees, decodePDFRawStream } = require('pdf-lib')
+  const p = await open(t)
+  const file = await sample(7)
+  const doc = await PDFDocument.load(file.buffer)
+  for (const [i, angle] of [90, 180, 270, 0].entries()) {
+    const page = doc.getPage(i + 2)
+    if (!angle) page.setSize(500, 300)
+    page.setCropBox(20, 30, page.getWidth() - 50, page.getHeight() - 70)
+    page.setRotation(degrees(angle))
+  }
+  file.buffer = Buffer.from(await doc.save())
+  await p.setInputFiles('#file', file)
+  await p.fill('#range', '2')
+  await p.click('#removePages')
+  await p.waitForSelector('#undoEdit:enabled')
+  await p.click('#officeNumbers')
+  await p.fill('#officeRange', '5,4,3,2,1')
+  await p.fill('#numberStart', '7')
+  await p.check('#numberSkip')
+  await p.selectOption('#numberFormat', 'total')
+  await p.selectOption('#numberPosition', 'bottom-right')
+  const result = await PDFDocument.load(await download(p, '#officeSave'))
+  assert.deepEqual(result.getPages().map(page => page.getWidth()), [301,303,304,305,500,307])
+  for (const [i, page] of result.getPages().entries()) {
+    const streams = page.node.Contents()
+    const ops = streams.asArray().map((_, j) =>
+      Buffer.from(decodePDFRawStream(streams.lookup(j)).decode()).toString()
+    ).join('\n')
+    if (i === 0 || i === 5) {
+      assert.doesNotMatch(ops, / Tj/)
+      continue
+    }
+    assert.equal(Buffer.from(ops.match(/<([0-9A-F]+)> Tj/i)[1], 'hex').toString(), (6+i) + ' / 10')
+    const [a,b,,,x,y] = ops.match(/^(.+) Tm$/m)[1].split(' ').map(Number)
+    const box = page.getCropBox()
+    const dx = x - box.x, dy = y - box.y, w = box.width, h = box.height
+    // Inverse page rotation maps the text origin into visual bottom-left coordinates.
+    const [left,bottom,width,height] = [
+      [dy,w-dx,h,w], [w-dx,h-dy,w,h], [h-dy,dx,h,w], [dx,dy,w,h]
+    ][i-1]
+    assert.ok(left > width * .6 && left < width && bottom > 0 && bottom < height * .25)
+    const radians = page.getRotation().angle * Math.PI / 180
+    assert.ok(Math.abs(a - Math.cos(radians)) < 1e-6 && Math.abs(b - Math.sin(radians)) < 1e-6)
+  }
+})

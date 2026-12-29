@@ -186,6 +186,12 @@ Open the HTTPS site and wait for **Ready offline**. Select **Install app** or us
 
 For HTTPS hosting, run `npm run build` and serve the contents of `dist/site/` at the site root or a subpath. The separate `dist/PageCut.html` remains the portable file. Run `npm run test:pwa` to test offline startup and updating on localhost. The optional `PAGECUT_TEST_INSTALL=1` test installs and uninstalls a test app using a temporary Chrome profile. It can create temporary OS shortcuts.
 
+## PDF office tools
+
+### Page numbers
+
+Open one PDF and select **Page numbers** in the editing panel. Choose the range, first number and one of six positions. Optionally skip the current first page. Numbering follows the edited document order. In `3 / 8`, the denominator is the last number. The download includes all pages, with unselected pages unchanged.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
