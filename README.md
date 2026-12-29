@@ -180,6 +180,12 @@ The preview grid mounts only the visible rows and a small buffer, releasing off-
 
 Keep a single ZIP or split by output count or size in MiB. Each oversized file gets its own ZIP. Verify the download before releasing a part. Reports retain names and part status. Resume and retry append new parts. In split mode the queue pauses between inputs at about 128 MiB of retained output. Release saved parts before continuing.
 
+### Desktop installation and offline updates
+
+Open the HTTPS site and wait for **Ready offline**. Select **Install app** or use your browser’s install menu. Launch in a standalone window. Clearing site data requires a new online visit. When an update is ready, save your work and return to the workspace before selecting **Update and restart**. Use the app menu to uninstall. The cache only holds the application HTML, manifest, and icons. The standalone HTML still opens offline without installation.
+
+For HTTPS hosting, run `npm run build` and serve the contents of `dist/site/` at the site root or a subpath. The separate `dist/PageCut.html` remains the portable file. Run `npm run test:pwa` to test offline startup and updating on localhost. The optional `PAGECUT_TEST_INSTALL=1` test installs and uninstalls a test app using a temporary Chrome profile. It can create temporary OS shortcuts.
+
 ## Limitations
 
 - Password-protected PDFs are unsupported. Large scans and ZIP files can use substantial memory. Work in smaller batches when necessary.
@@ -224,6 +230,6 @@ npm run test:browser
 
 ## Deployment and license
 
-The [Pages workflow](.github/workflows/pages.yml) publishes the standalone HTML, logo, and both sets of README screenshots. Changes to these files or the workflow on `main` trigger a deployment. The download link at the top tracks the main branch. Release attachments are updated separately.
+The [Pages workflow](.github/workflows/pages.yml) builds the installable site from the standalone HTML using [the site builder](build/site.mjs), then publishes it alongside the logo and both sets of README screenshots. Changes to these files or the workflow on `main` trigger a deployment. The download link at the top tracks the main branch. Release attachments are updated separately.
 
 PageCut is distributed under the [MIT license](LICENSE). Bundled dependency notices are available from the license button in the app.

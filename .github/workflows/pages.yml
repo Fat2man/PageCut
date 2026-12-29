@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - dist/PageCut.html
+      - pwa/**
+      - build/site.mjs
       - src/assets/logo.svg
       - docs/*.png
       - docs/en/*.png
@@ -29,7 +31,8 @@ jobs:
       - name: Prepare the standalone app and public README images
         run: |
           mkdir -p site/docs/en site/src/assets
-          cp dist/PageCut.html site/index.html
+          node build/site.mjs
+          cp dist/site/* site/
           cp src/assets/logo.svg site/src/assets/
           cp docs/*.png site/docs/
           cp docs/en/*.png site/docs/en/

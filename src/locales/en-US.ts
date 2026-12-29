@@ -37,6 +37,15 @@ export const enUS = {
   reportPackages: 'packages',
   packFailure: 'Could not create {name}. Results are retained. Release saved ZIPs and try again.',
   packPaused: 'Paused to limit memory use. Download and release ready ZIPs, then resume or retry.',
+  installApp: 'Install app',
+  preparingOffline: 'Preparing offline access…',
+  offlineReady: 'Ready offline',
+  cacheFailed: 'Offline cache unavailable. Use the standalone download.',
+  newVersion: 'Update ready',
+  updateWhenIdle: 'Save and return to the workspace to update',
+  applyUpdate: 'Update and restart',
+  installHint:
+    'Choose Install or Install page as app in your browser menu. If unavailable, use the standalone HTML.',
   language: 'Language',
   description:
     'Extract, split, merge, and reorder PDFs locally. Convert images, add watermarks, and process files in batches.',

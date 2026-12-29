@@ -1,0 +1,24 @@
+{
+  "name": "PageCut",
+  "short_name": "PageCut",
+  "description": "A local PDF workspace for editing, converting and organizing documents.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f6f7",
+  "theme_color": "#116b59",
+  "icons": [
+    {
+      "src": "./pagecut-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "./pagecut-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    }
+  ]
+}

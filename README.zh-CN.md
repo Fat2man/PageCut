@@ -209,6 +209,12 @@ PageCut 是一款免费开源的中英文 PDF 工具箱。可以整理页面、�
 
 在批量窗口按输出文件数或 ZIP 大小（MiB）分包，默认仍生成一个 ZIP。超限单文件独立成包。点击下载仅表示已发起请求，核对文件已保存后再确认释放。报告保留输出名称和分包状态。继续和重试会追加新包。分包模式下累计约 128 MiB 结果时会在输入文件之间暂停，可释放后继续。
 
+### 桌面安装与离线更新
+
+通过 HTTPS 打开在线版，等待「已可离线使用」，点击「安装应用」或使用支持安装的浏览器菜单。安装后可在独立窗口中启动。请在断网前完成首次缓存；浏览器清理站点数据后需重新联网缓存。新版本就绪后，先下载编辑结果，返回工作台再点击「更新并重启」。通过应用菜单卸载。缓存仅包括应用 HTML、清单与图标。双击下载版仍无需安装或联网。
+
+部署时运行 `npm run build`，将 `dist/site/` 发布至 HTTPS 站点根目录或子路径。`dist/PageCut.html` 是独立离线成品，请勿只将该文件当作 PWA 部署。执行 `npm run test:pwa` 在本地站点验证离线重启和更新。可选的 `PAGECUT_TEST_INSTALL=1` 会在临时 Chrome 配置中安装并卸载测试应用，可能短暂创建系统快捷方式。
+
 ## 注意事项
 
 - 不支持加密文件。大型扫描件、长图和批量任务需要较多内存，建议分批处理。
@@ -269,7 +275,7 @@ npm run test:browser
 
 ### 在线部署
 
-[部署工作流](.github/workflows/pages.yml) 会将单文件成品、Logo 和中英文 README 截图一起发布到 GitHub Pages。将这些文件或工作流的改动推送到 `main` 即可触发部署。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。页首的离线下载链接指向主分支成品，正式版附件随 GitHub Release 单独更新。
+[部署工作流](.github/workflows/pages.yml) 会使用[站点构建脚本](build/site.mjs)从单文件成品生成可安装站点，并将站点、Logo 和中英文 README 截图一起发布到 GitHub Pages。将这些文件或工作流的改动推送到 `main` 即可触发部署。也可以在 [Actions](https://github.com/Fat2man/PageCut/actions/workflows/pages.yml) 中选择 `main` 手动部署。页首的离线下载链接指向主分支成品，正式版附件随 GitHub Release 单独更新。
 
 ### 手动验收
 

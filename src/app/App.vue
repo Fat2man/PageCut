@@ -2,6 +2,7 @@
 import { t } from '@/locales'
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import { providePreviewDocument } from '@/composables/usePreviewDocument'
+import InstallApp from '@/components/InstallApp.vue'
 import ThemePicker from '@/components/ThemePicker.vue'
 import Workspace from '@/views/Workspace.vue'
 import Editor from '@/views/Editor.vue'
@@ -164,6 +165,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
   </header>
+  <InstallApp :idle="home && !tasks.busy && !ui.dialog"/>
   <main id="workspace" :class="{ editing: !home }" tabindex="-1">
     <input
       hidden
